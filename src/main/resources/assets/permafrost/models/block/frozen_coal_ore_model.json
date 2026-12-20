@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "permafrost:block/frozen_coal_ore"
+  }
+}

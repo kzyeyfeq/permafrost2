@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "permafrost:frozen_stone",
+    "permafrost:frozen_iron_ore"
+  ]
+}

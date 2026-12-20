@@ -1,0 +1,47 @@
+package com.permafrost.registry;
+
+import com.permafrost.Permafrost;
+import com.permafrost.item.FireStarterItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModItems {
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, Permafrost.MODID);
+
+    // предметы
+    public static final RegistryObject<Item> PEBBLE = simple("pebble");
+    public static final RegistryObject<Item> FROZEN_CLOD = simple("frozen_clod");
+    public static final RegistryObject<Item> FROZEN_PEBBLES = simple("frozen_pebbles");
+    public static final RegistryObject<Item> FROZEN_COAL = simple("frozen_coal");
+    public static final RegistryObject<Item> FROZEN_RAW_IRON = simple("frozen_raw_iron");
+    public static final RegistryObject<Item> FROZEN_STICK = simple("frozen_stick");
+    public static final RegistryObject<Item> FIRE_STARTER = ITEMS.register("fire_starter",
+            () -> new FireStarterItem(new Item.Properties().tab(ModTabs.MAIN).durability(8)));
+
+    // блоки
+    public static final RegistryObject<Item> FROZEN_DIRT = blockItem("frozen_dirt", ModBlocks.FROZEN_DIRT);
+    public static final RegistryObject<Item> FROZEN_STONE = blockItem("frozen_stone", ModBlocks.FROZEN_STONE);
+    public static final RegistryObject<Item> FROZEN_COAL_ORE = blockItem("frozen_coal_ore", ModBlocks.FROZEN_COAL_ORE);
+    public static final RegistryObject<Item> FROZEN_IRON_ORE = blockItem("frozen_iron_ore", ModBlocks.FROZEN_IRON_ORE);
+    public static final RegistryObject<Item> FROZEN_LOG = blockItem("frozen_log", ModBlocks.FROZEN_LOG);
+    public static final RegistryObject<Item> STICK_PILE = blockItem("stick_pile", ModBlocks.STICK_PILE);
+    public static final RegistryObject<Item> PEBBLE_PILE = blockItem("pebble_pile", ModBlocks.PEBBLE_PILE);
+    public static final RegistryObject<Item> COAL_SCRAP = blockItem("coal_scrap", ModBlocks.COAL_SCRAP);
+    public static final RegistryObject<Item> CAMPFIRE = blockItem("campfire", ModBlocks.CAMPFIRE);
+    public static final RegistryObject<Item> STONE_HEARTH = blockItem("stone_hearth", ModBlocks.STONE_HEARTH);
+
+    private static RegistryObject<Item> simple(String name) {
+        return ITEMS.register(name, () -> new Item(new Item.Properties().tab(ModTabs.MAIN)));
+    }
+
+    private static RegistryObject<Item> blockItem(String name, RegistryObject<Block> block) {
+        return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties().tab(ModTabs.MAIN)));
+    }
+
+    private ModItems() {}
+}

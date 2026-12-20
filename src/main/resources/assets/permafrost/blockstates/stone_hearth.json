@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "permafrost:block/stone_hearth_unlit_model"
+    },
+    "lit=true": {
+      "model": "permafrost:block/stone_hearth_lit_model"
+    }
+  }
+}

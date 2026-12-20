@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[43,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="permafrost"
+version="0.3.0"
+displayName="Вечная мерзлота"
+description='''
+Мир целиком покрыт вечной мерзлотой. Согревайся, добывай воду и еду, дойди до Йети.
+Мир, снег, мёрзлые руды, метели, температура, костёр и очаг.
+'''
+
+[[dependencies.permafrost]]
+modId="forge"
+mandatory=true
+versionRange="[43,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.permafrost]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.19.2,1.20)"
+ordering="NONE"
+side="BOTH"

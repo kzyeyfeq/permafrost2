@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "permafrost:block/frozen_coal_ore_model"
+    }
+  }
+}

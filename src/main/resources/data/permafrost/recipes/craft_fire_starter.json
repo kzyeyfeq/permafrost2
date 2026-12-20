@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "tag": "permafrost:campfire_sticks"
+    },
+    {
+      "tag": "permafrost:campfire_sticks"
+    }
+  ],
+  "result": {
+    "item": "permafrost:fire_starter"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "permafrost:frozen_log",
+    "permafrost:campfire"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "permafrost:block/frozen_log_model"
+    },
+    "axis=z": {
+      "model": "permafrost:block/frozen_log_model",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "permafrost:block/frozen_log_model",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

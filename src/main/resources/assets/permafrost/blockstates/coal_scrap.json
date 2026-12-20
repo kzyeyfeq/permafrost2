@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "permafrost:block/coal_scrap_model"
+    }
+  }
+}

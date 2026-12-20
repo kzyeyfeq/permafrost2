@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "permafrost:tundra",
+    "permafrost:ice_spikes",
+    "permafrost:frozen_peaks",
+    "permafrost:frozen_ocean"
+  ]
+}

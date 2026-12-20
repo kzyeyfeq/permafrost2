@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "permafrost:frozen_stone",
+    "permafrost:frozen_dirt",
+    "permafrost:frozen_coal_ore",
+    "permafrost:frozen_iron_ore",
+    "minecraft:snow_block"
+  ]
+}

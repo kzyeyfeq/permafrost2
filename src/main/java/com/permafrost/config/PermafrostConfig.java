@@ -1,0 +1,180 @@
+package com.permafrost.config;
+
+import net.minecraftforge.common.ForgeConfigSpec;
+
+/** Все числа мода живут здесь (файл config/permafrost-common.toml). */
+public final class PermafrostConfig {
+    public static final ForgeConfigSpec SPEC;
+
+    // ---- погода ----
+    public static final ForgeConfigSpec.BooleanValue BLIZZARDS_ENABLED;
+    public static final ForgeConfigSpec.IntValue BLIZZARD_CHECK_INTERVAL;
+    public static final ForgeConfigSpec.DoubleValue BLIZZARD_CHANCE;
+    public static final ForgeConfigSpec.IntValue BLIZZARD_MIN_TICKS;
+    public static final ForgeConfigSpec.IntValue BLIZZARD_MAX_TICKS;
+    public static final ForgeConfigSpec.DoubleValue FOG_FAR;
+    public static final ForgeConfigSpec.DoubleValue FOG_NEAR;
+
+    // ---- температура ----
+    public static final ForgeConfigSpec.BooleanValue ONLY_IN_PERMAFROST_BIOMES;
+    public static final ForgeConfigSpec.DoubleValue BASE_LOSS;
+    public static final ForgeConfigSpec.DoubleValue SHELTER_FACTOR;
+    public static final ForgeConfigSpec.DoubleValue NIGHT_MULT;
+    public static final ForgeConfigSpec.DoubleValue BLIZZARD_MULT;
+    public static final ForgeConfigSpec.IntValue WIND_START_Y;
+    public static final ForgeConfigSpec.IntValue WIND_RANGE;
+    public static final ForgeConfigSpec.DoubleValue WIND_MAX_BONUS;
+    public static final ForgeConfigSpec.IntValue DEPTH_START_Y;
+    public static final ForgeConfigSpec.DoubleValue DEPTH_LOSS_PER_BLOCK;
+    public static final ForgeConfigSpec.DoubleValue WATER_LOSS;
+    public static final ForgeConfigSpec.IntValue WET_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue WET_LOSS;
+    public static final ForgeConfigSpec.DoubleValue HAND_DIG_COST;
+    public static final ForgeConfigSpec.DoubleValue TOOL_DIG_COST;
+
+    public static final ForgeConfigSpec.IntValue COLD_BELOW;
+    public static final ForgeConfigSpec.IntValue HYPOTHERMIA_BELOW;
+    public static final ForgeConfigSpec.IntValue FROSTBITE_BELOW;
+    public static final ForgeConfigSpec.DoubleValue HYPOTHERMIA_DAMAGE;
+    public static final ForgeConfigSpec.IntValue HYPOTHERMIA_DAMAGE_INTERVAL;
+    public static final ForgeConfigSpec.DoubleValue FROSTBITE_DAMAGE;
+    public static final ForgeConfigSpec.IntValue FROSTBITE_DAMAGE_INTERVAL;
+    public static final ForgeConfigSpec.DoubleValue FROSTBITE_INCOMING_MULT;
+    public static final ForgeConfigSpec.DoubleValue MINING_MULT_COLD;
+    public static final ForgeConfigSpec.DoubleValue MINING_MULT_HYPOTHERMIA;
+    public static final ForgeConfigSpec.DoubleValue MINING_MULT_FROSTBITE;
+
+    // ---- костры ----
+    public static final ForgeConfigSpec.DoubleValue CAMPFIRE_HEAT;
+    public static final ForgeConfigSpec.IntValue CAMPFIRE_RADIUS;
+    public static final ForgeConfigSpec.IntValue CAMPFIRE_BLIZZARD_RADIUS;
+    public static final ForgeConfigSpec.IntValue CAMPFIRE_MAX_BURN_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue HEARTH_HEAT;
+    public static final ForgeConfigSpec.IntValue HEARTH_RADIUS;
+    public static final ForgeConfigSpec.IntValue HEARTH_BLIZZARD_RADIUS;
+    public static final ForgeConfigSpec.IntValue HEARTH_MAX_BURN_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue HEARTH_FUEL_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue STICK_BURN_SECONDS;
+    public static final ForgeConfigSpec.IntValue FROZEN_STICK_BURN_SECONDS;
+    public static final ForgeConfigSpec.IntValue COAL_BURN_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue BLIZZARD_EXTINGUISH_CHANCE;
+    public static final ForgeConfigSpec.IntValue THAW_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue THAW_RADIUS;
+    public static final ForgeConfigSpec.IntValue FIRE_STARTER_TICKS;
+
+    static {
+        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+
+        b.comment("Метели и снег").push("weather");
+        BLIZZARDS_ENABLED = b.comment("Включить частые метели в мире Вечной мерзлоты")
+                .define("blizzardsEnabled", true);
+        BLIZZARD_CHECK_INTERVAL = b.comment("Как часто (в тиках) проверять, не начать ли метель")
+                .defineInRange("checkIntervalTicks", 200, 20, 100000);
+        BLIZZARD_CHANCE = b.comment("Шанс начала метели при каждой проверке (0..1)")
+                .defineInRange("chancePerCheck", 0.25, 0.0, 1.0);
+        BLIZZARD_MIN_TICKS = b.comment("Минимальная длительность метели (тики)")
+                .defineInRange("minDurationTicks", 3000, 100, 1000000);
+        BLIZZARD_MAX_TICKS = b.comment("Максимальная длительность метели (тики)")
+                .defineInRange("maxDurationTicks", 9000, 100, 1000000);
+        FOG_FAR = b.comment("Дальность тумана в метель, блоков (клиент)")
+                .defineInRange("blizzardFogFar", 28.0, 4.0, 256.0);
+        FOG_NEAR = b.comment("Начало тумана в метель, блоков (клиент)")
+                .defineInRange("blizzardFogNear", 0.0, 0.0, 128.0);
+        b.pop();
+
+        b.comment("Температура игрока (шкала 0-100, значения в секунду)").push("warmth");
+        ONLY_IN_PERMAFROST_BIOMES = b.comment("Холод работает только в биомах мода (чтобы не ломать обычные миры)")
+                .define("onlyInPermafrostBiomes", true);
+        BASE_LOSS = b.comment("Базовая потеря температуры на улице в секунду. 0.15 = до отметки 'Холодно' примерно за 4.5 минуты")
+                .defineInRange("baseLossPerSecond", 0.15, 0.0, 10.0);
+        SHELTER_FACTOR = b.comment("Множитель потери под крышей/под землёй (метель, ночь и ветер там не действуют)")
+                .defineInRange("shelterFactor", 0.7, 0.0, 5.0);
+        NIGHT_MULT = b.comment("Множитель потери ночью")
+                .defineInRange("nightMultiplier", 1.5, 0.0, 10.0);
+        BLIZZARD_MULT = b.comment("Множитель потери в метель")
+                .defineInRange("blizzardMultiplier", 1.6, 0.0, 10.0);
+        WIND_START_Y = b.comment("С какой высоты начинается ветер")
+                .defineInRange("windStartY", 100, -64, 320);
+        WIND_RANGE = b.comment("На сколько блоков выше windStartY ветер достигает максимума")
+                .defineInRange("windRangeBlocks", 100, 1, 400);
+        WIND_MAX_BONUS = b.comment("Максимальная добавка к потере от ветра (0.6 = +60%)")
+                .defineInRange("windMaxBonus", 0.6, 0.0, 5.0);
+        DEPTH_START_Y = b.comment("Ниже этой высоты под землёй становится холоднее")
+                .defineInRange("depthStartY", 50, -64, 320);
+        DEPTH_LOSS_PER_BLOCK = b.comment("Добавка к потере в секунду за каждый блок глубже depthStartY")
+                .defineInRange("depthLossPerBlock", 0.002, 0.0, 1.0);
+        WATER_LOSS = b.comment("Дополнительная потеря в секунду, пока игрок в воде")
+                .defineInRange("waterLossPerSecond", 2.0, 0.0, 50.0);
+        WET_SECONDS = b.comment("Сколько секунд одежда остаётся мокрой после воды")
+                .defineInRange("wetSeconds", 30, 0, 3600);
+        WET_LOSS = b.comment("Дополнительная потеря в секунду в мокрой одежде")
+                .defineInRange("wetLossPerSecond", 0.4, 0.0, 50.0);
+        HAND_DIG_COST = b.comment("Потеря температуры в секунду при копании снега руками")
+                .defineInRange("handDigCostPerSecond", 1.0, 0.0, 50.0);
+        TOOL_DIG_COST = b.comment("Потеря температуры в секунду при копании снега лопатой")
+                .defineInRange("toolDigCostPerSecond", 0.3, 0.0, 50.0);
+
+        COLD_BELOW = b.comment("Ниже этого значения стадия 'Холодно'")
+                .defineInRange("coldBelow", 60, 1, 100);
+        HYPOTHERMIA_BELOW = b.comment("Ниже этого значения стадия 'Переохлаждение'")
+                .defineInRange("hypothermiaBelow", 40, 1, 100);
+        FROSTBITE_BELOW = b.comment("Ниже этого значения стадия 'Обморожение'")
+                .defineInRange("frostbiteBelow", 20, 1, 100);
+        HYPOTHERMIA_DAMAGE = b.comment("Урон от переохлаждения (1.0 = полсердца)")
+                .defineInRange("hypothermiaDamage", 1.0, 0.0, 100.0);
+        HYPOTHERMIA_DAMAGE_INTERVAL = b.comment("Раз в сколько секунд наносится урон переохлаждения")
+                .defineInRange("hypothermiaDamageIntervalSeconds", 10, 1, 600);
+        FROSTBITE_DAMAGE = b.comment("Урон от обморожения")
+                .defineInRange("frostbiteDamage", 2.0, 0.0, 100.0);
+        FROSTBITE_DAMAGE_INTERVAL = b.comment("Раз в сколько секунд наносится урон обморожения")
+                .defineInRange("frostbiteDamageIntervalSeconds", 5, 1, 600);
+        FROSTBITE_INCOMING_MULT = b.comment("Множитель входящего урона при обморожении")
+                .defineInRange("frostbiteIncomingDamageMultiplier", 1.2, 1.0, 10.0);
+        MINING_MULT_COLD = b.comment("Множитель скорости добычи на стадии 'Холодно'")
+                .defineInRange("miningSpeedCold", 0.8, 0.05, 1.0);
+        MINING_MULT_HYPOTHERMIA = b.comment("Множитель скорости добычи на стадии 'Переохлаждение'")
+                .defineInRange("miningSpeedHypothermia", 0.6, 0.05, 1.0);
+        MINING_MULT_FROSTBITE = b.comment("Множитель скорости добычи на стадии 'Обморожение'")
+                .defineInRange("miningSpeedFrostbite", 0.5, 0.05, 1.0);
+        b.pop();
+
+        b.comment("Костёр и каменный очаг").push("fire");
+        CAMPFIRE_HEAT = b.comment("Тепло костра игроку рядом, в секунду")
+                .defineInRange("campfireHeatPerSecond", 0.5, 0.0, 50.0);
+        CAMPFIRE_RADIUS = b.comment("Радиус обогрева костра, блоков")
+                .defineInRange("campfireRadius", 5, 1, 32);
+        CAMPFIRE_BLIZZARD_RADIUS = b.comment("Радиус обогрева костра в метель под открытым небом")
+                .defineInRange("campfireBlizzardRadius", 3, 1, 32);
+        CAMPFIRE_MAX_BURN_SECONDS = b.comment("Максимальный запас топлива костра, секунд горения")
+                .defineInRange("campfireMaxBurnSeconds", 600, 10, 100000);
+        HEARTH_HEAT = b.comment("Тепло каменного очага в секунду")
+                .defineInRange("hearthHeatPerSecond", 0.9, 0.0, 50.0);
+        HEARTH_RADIUS = b.comment("Радиус обогрева очага, блоков")
+                .defineInRange("hearthRadius", 7, 1, 32);
+        HEARTH_BLIZZARD_RADIUS = b.comment("Радиус обогрева очага в метель (очаг защищён от ветра)")
+                .defineInRange("hearthBlizzardRadius", 6, 1, 32);
+        HEARTH_MAX_BURN_SECONDS = b.comment("Максимальный запас топлива очага, секунд горения")
+                .defineInRange("hearthMaxBurnSeconds", 1200, 10, 100000);
+        HEARTH_FUEL_MULTIPLIER = b.comment("Во сколько раз дольше горит одно топливо в очаге")
+                .defineInRange("hearthFuelMultiplier", 1.5, 0.1, 20.0);
+        STICK_BURN_SECONDS = b.comment("Сколько секунд горит палка")
+                .defineInRange("stickBurnSeconds", 60, 1, 100000);
+        FROZEN_STICK_BURN_SECONDS = b.comment("Сколько секунд горит мёрзлая палка (сырая, хуже обычной)")
+                .defineInRange("frozenStickBurnSeconds", 25, 1, 100000);
+        COAL_BURN_SECONDS = b.comment("Сколько секунд горит уголь")
+                .defineInRange("coalBurnSeconds", 240, 1, 100000);
+        BLIZZARD_EXTINGUISH_CHANCE = b.comment("Шанс в секунду, что метель потушит костёр под открытым небом (очаг не гаснет)")
+                .defineInRange("blizzardExtinguishChancePerSecond", 0.03, 0.0, 1.0);
+        THAW_SECONDS = b.comment("Через сколько секунд у горящего костра оттаивают брошенные рядом предметы")
+                .defineInRange("thawSeconds", 6, 1, 600);
+        THAW_RADIUS = b.comment("Радиус оттаивания предметов вокруг костра, блоков")
+                .defineInRange("thawRadius", 2.5, 0.5, 16.0);
+        FIRE_STARTER_TICKS = b.comment("Сколько тиков нужно тереть палки, чтобы разжечь костёр (20 = 1 секунда)")
+                .defineInRange("fireStarterTicks", 60, 5, 1200);
+        b.pop();
+
+        SPEC = b.build();
+    }
+
+    private PermafrostConfig() {}
+}

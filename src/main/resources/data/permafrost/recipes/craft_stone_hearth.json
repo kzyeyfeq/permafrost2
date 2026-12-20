@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "PCP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "permafrost:pebble"
+    },
+    "C": {
+      "item": "permafrost:campfire"
+    }
+  },
+  "result": {
+    "item": "permafrost:stone_hearth"
+  }
+}
