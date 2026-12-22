@@ -36,6 +36,23 @@ public final class PermafrostConfig {
     public static final ForgeConfigSpec.IntValue THERMOS_HOT_SECONDS;
     public static final ForgeConfigSpec.DoubleValue HOT_DRINK_WARMTH;
     public static final ForgeConfigSpec.DoubleValue COLD_DRINK_PENALTY;
+    public static final ForgeConfigSpec.IntValue TEA_NEEDLES;
+    public static final ForgeConfigSpec.DoubleValue TEA_WARMTH;
+
+    // ---- сито, ёлка, ремонт ----
+    public static final ForgeConfigSpec.IntValue SIEVE_LEATHER_MIN;
+    public static final ForgeConfigSpec.IntValue SIEVE_LEATHER_MAX;
+    public static final ForgeConfigSpec.IntValue SIEVE_IRON_MIN;
+    public static final ForgeConfigSpec.IntValue SIEVE_IRON_MAX;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_IRON_BONUS;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_DIRT;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_SAND;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_PEBBLE;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_FLINT;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_SHARD;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_PINE_CONE;
+    public static final ForgeConfigSpec.IntValue SAPLING_GROW_ONE_IN;
+    public static final ForgeConfigSpec.IntValue REPAIR_PERCENT;
 
     public static final ForgeConfigSpec.IntValue COLD_BELOW;
     public static final ForgeConfigSpec.IntValue HYPOTHERMIA_BELOW;
@@ -151,6 +168,31 @@ public final class PermafrostConfig {
                 .defineInRange("hotDrinkWarmth", 12.0, 0.0, 100.0);
         COLD_DRINK_PENALTY = b.comment("Сколько температуры отнимает один глоток холодной воды")
                 .defineInRange("coldDrinkPenalty", 2.0, 0.0, 100.0);
+        TEA_NEEDLES = b.comment("Сколько хвои нужно, чтобы заварить чай в ведре с горячей водой")
+                .defineInRange("teaNeedles", 3, 1, 64);
+        TEA_WARMTH = b.comment("Сколько температуры даёт один глоток горячего хвойного чая")
+                .defineInRange("teaWarmth", 20.0, 0.0, 100.0);
+        b.pop();
+
+        b.comment("Сито, ёлка, ремонт").push("crafting");
+        SIEVE_LEATHER_MIN = b.defineInRange("sieveLeatherMinBlocks", 3, 1, 1000);
+        SIEVE_LEATHER_MAX = b.defineInRange("sieveLeatherMaxBlocks", 5, 1, 1000);
+        SIEVE_IRON_MIN = b.defineInRange("sieveIronMinBlocks", 10, 1, 1000);
+        SIEVE_IRON_MAX = b.defineInRange("sieveIronMaxBlocks", 15, 1, 1000);
+        SIEVE_IRON_BONUS = b.comment("Добавка к шансу каждого дропа у железного сита (0.01 = +1%)")
+                .defineInRange("sieveIronBonus", 0.01, 0.0, 1.0);
+        SIEVE_CHANCE_DIRT = b.comment("Шанс комка земли на один просеянный блок снега")
+                .defineInRange("sieveChanceDirtClod", 0.12, 0.0, 1.0);
+        SIEVE_CHANCE_SAND = b.defineInRange("sieveChanceSand", 0.08, 0.0, 1.0);
+        SIEVE_CHANCE_PEBBLE = b.defineInRange("sieveChancePebble", 0.15, 0.0, 1.0);
+        SIEVE_CHANCE_FLINT = b.defineInRange("sieveChanceFlint", 0.06, 0.0, 1.0);
+        SIEVE_CHANCE_SHARD = b.defineInRange("sieveChanceIceShard", 0.05, 0.0, 1.0);
+        SIEVE_CHANCE_PINE_CONE = b.comment("Шанс шишки (только железное сито)")
+                .defineInRange("sieveChancePineCone", 0.025, 0.0, 1.0);
+        SAPLING_GROW_ONE_IN = b.comment("Росток ёлки вырастает в среднем за столько случайных тиков (больше = медленнее)")
+                .defineInRange("saplingGrowOneIn", 7, 1, 1000);
+        REPAIR_PERCENT = b.comment("Сколько процентов максимальной прочности восстанавливает одна единица материала при ремонте")
+                .defineInRange("repairPercentPerMaterial", 34, 1, 100);
         b.pop();
 
         b.comment("Костёр и каменный очаг").push("fire");

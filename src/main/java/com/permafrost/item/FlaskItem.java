@@ -45,10 +45,16 @@ public class FlaskItem extends Item {
         return thermos ? PermafrostConfig.THERMOS_HOT_SECONDS.get() : PermafrostConfig.FLASK_HOT_SECONDS.get();
     }
 
-    public void fill(ItemStack stack, boolean hot, Level level) {
+    public static boolean isTea(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag != null && tag.getBoolean("Tea");
+    }
+
+    public void fill(ItemStack stack, boolean hot, Level level, boolean tea) {
         CompoundTag tag = stack.getOrCreateTag();
         tag.putInt("Doses", MAX_DOSES);
         tag.putBoolean("Hot", hot);
+        tag.putBoolean("Tea", tea);
         if (hot) tag.putLong("HotUntil", level.getGameTime() + hotSeconds() * 20L);
     }
 
@@ -76,7 +82,7 @@ public class FlaskItem extends Item {
                 && level.getFluidState(hit.getBlockPos()).is(FluidTags.WATER)
                 && getDoses(stack) < MAX_DOSES) {
             if (!level.isClientSide) {
-                fill(stack, false, level);
+                fill(stack, false, level, false);
                 level.playSound(null, player.blockPosition(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 1.0F, 1.0F);
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
@@ -92,8 +98,9 @@ public class FlaskItem extends Item {
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (!level.isClientSide && entity instanceof ServerPlayer sp && getDoses(stack) > 0) {
             boolean hot = isHot(stack);
-            float delta = hot ? PermafrostConfig.HOT_DRINK_WARMTH.get().floatValue()
-                    : -PermafrostConfig.COLD_DRINK_PENALTY.get().floatValue();
+            float hotGain = isTea(stack) ? PermafrostConfig.TEA_WARMTH.get().floatValue()
+                    : PermafrostConfig.HOT_DRINK_WARMTH.get().floatValue();
+            float delta = hot ? hotGain : -PermafrostConfig.COLD_DRINK_PENALTY.get().floatValue();
             sp.getCapability(WarmthProvider.WARMTH).ifPresent(w -> w.add(delta));
 
             CompoundTag tag = stack.getOrCreateTag();

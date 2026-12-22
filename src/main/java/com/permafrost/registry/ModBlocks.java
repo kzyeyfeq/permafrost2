@@ -1,7 +1,9 @@
 package com.permafrost.registry;
 
 import com.permafrost.Permafrost;
+import com.permafrost.block.ConiferSaplingBlock;
 import com.permafrost.block.FirepitBlock;
+import com.permafrost.block.SieveBlock;
 import com.permafrost.block.ScatterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -54,6 +56,18 @@ public final class ModBlocks {
                     BlockBehaviour.Properties.of(Material.STONE, MaterialColor.STONE)
                             .strength(3.0F, 6.0F).sound(SoundType.STONE)
                             .lightLevel(FirepitBlock::lightLevel).noOcclusion()));
+
+    public static final RegistryObject<Block> LEATHER_SIEVE = BLOCKS.register("leather_sieve",
+            () -> new SieveBlock(SieveBlock.Kind.LEATHER,
+                    BlockBehaviour.Properties.of(Material.WOOD).strength(1.0F).sound(SoundType.WOOD).noOcclusion()));
+
+    public static final RegistryObject<Block> IRON_SIEVE = BLOCKS.register("iron_sieve",
+            () -> new SieveBlock(SieveBlock.Kind.IRON,
+                    BlockBehaviour.Properties.of(Material.METAL).strength(2.0F).sound(SoundType.METAL).noOcclusion()));
+
+    public static final RegistryObject<Block> CONIFER_SAPLING = BLOCKS.register("conifer_sapling",
+            () -> new ConiferSaplingBlock(BlockBehaviour.Properties.of(Material.PLANT)
+                    .noCollission().randomTicks().instabreak().sound(SoundType.GRASS)));
 
     private static BlockBehaviour.Properties scatterProps(SoundType sound) {
         return BlockBehaviour.Properties.of(Material.DECORATION)

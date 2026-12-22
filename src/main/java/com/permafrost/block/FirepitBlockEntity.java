@@ -4,6 +4,16 @@ import com.permafrost.config.PermafrostConfig;
 import com.permafrost.registry.ModBlockEntities;
 import com.permafrost.warmth.WarmthProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.Containers;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.crafting.CampfireCookingRecipe;
+import net.minecraft.world.item.crafting.RecipeType;
+import java.util.Optional;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -22,6 +32,9 @@ import net.minecraft.world.phys.AABB;
 public class FirepitBlockEntity extends BlockEntity {
     private static final String THAW_TAG = "permafrost_thaw";
 
+    private final NonNullList<ItemStack> items = NonNullList.withSize(4, ItemStack.EMPTY);
+    private final int[] cookingProgress = new int[4];
+    private final int[] cookingTime = new int[4];
     private int burnTicks;
     private int meltSeconds;
     private int secondTimer;
@@ -45,6 +58,89 @@ public class FirepitBlockEntity extends BlockEntity {
         return true;
     }
 
+    public NonNullList<ItemStack> getItems() {
+        return items;
+    }
+
+    /** Рецепт жарки для предмета, если есть свободная ячейка (как у ванильного костра). */
+    public Optional<CampfireCookingRecipe> getCookableRecipe(ItemStack stack) {
+        if (level == null || stack.isEmpty()) return Optional.empty();
+        boolean hasFree = false;
+        for (ItemStack item : items) {
+            if (item.isEmpty()) {
+                hasFree = true;
+                break;
+            }
+        }
+        if (!hasFree) return Optional.empty();
+        return level.getRecipeManager().getRecipeFor(RecipeType.CAMPFIRE_COOKING, new SimpleContainer(stack), level);
+    }
+
+    /** Кладёт один предмет жариться. */
+    public boolean placeFood(ItemStack stack, int cookTime) {
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).isEmpty()) {
+                cookingTime[i] = cookTime;
+                cookingProgress[i] = 0;
+                items.set(i, stack.split(1));
+                markUpdated();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void markUpdated() {
+        setChanged();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    private void cookTick(Level level, BlockPos pos, BlockState state) {
+        boolean any = false;
+        for (int i = 0; i < items.size(); i++) {
+            ItemStack stack = items.get(i);
+            if (stack.isEmpty()) continue;
+            any = true;
+            cookingProgress[i]++;
+            if (cookingProgress[i] >= cookingTime[i]) {
+                SimpleContainer container = new SimpleContainer(stack);
+                ItemStack result = level.getRecipeManager()
+                        .getRecipeFor(RecipeType.CAMPFIRE_COOKING, container, level)
+                        .map(recipe -> recipe.assemble(container))
+                        .orElse(stack);
+                Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), result);
+                items.set(i, ItemStack.EMPTY);
+                level.sendBlockUpdated(pos, state, state, 3);
+            }
+        }
+        if (any) setChanged();
+    }
+
+    private void cooldownTick(Level level, BlockPos pos, BlockState state) {
+        boolean any = false;
+        for (int i = 0; i < items.size(); i++) {
+            if (cookingProgress[i] > 0) {
+                any = true;
+                cookingProgress[i] = Math.max(0, cookingProgress[i] - 2);
+            }
+        }
+        if (any) setChanged();
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        CompoundTag tag = new CompoundTag();
+        ContainerHelper.saveAllItems(tag, items, true);
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
     private FirepitBlock.Tier tier() {
         return getBlockState().getBlock() instanceof FirepitBlock block ? block.getTier() : FirepitBlock.Tier.CAMPFIRE;
     }
@@ -53,6 +149,9 @@ public class FirepitBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putInt("Burn", burnTicks);
+        ContainerHelper.saveAllItems(tag, items, true);
+        tag.putIntArray("CookingTimes", cookingProgress);
+        tag.putIntArray("CookingTotalTimes", cookingTime);
         tag.putInt("Melt", meltSeconds);
     }
 
@@ -60,11 +159,25 @@ public class FirepitBlockEntity extends BlockEntity {
     public void load(CompoundTag tag) {
         super.load(tag);
         burnTicks = tag.getInt("Burn");
+        items.clear();
+        ContainerHelper.loadAllItems(tag, items);
+        if (tag.contains("CookingTimes", 11)) {
+            int[] progress = tag.getIntArray("CookingTimes");
+            System.arraycopy(progress, 0, cookingProgress, 0, Math.min(cookingProgress.length, progress.length));
+        }
+        if (tag.contains("CookingTotalTimes", 11)) {
+            int[] total = tag.getIntArray("CookingTotalTimes");
+            System.arraycopy(total, 0, cookingTime, 0, Math.min(cookingTime.length, total.length));
+        }
         meltSeconds = tag.getInt("Melt");
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, FirepitBlockEntity be) {
-        if (!state.getValue(CampfireBlock.LIT)) {
+        boolean lit = state.getValue(CampfireBlock.LIT);
+        if (lit) {
+            be.cookTick(level, pos, state);
+        } else {
+            be.cooldownTick(level, pos, state);
             be.secondTimer = 0;
             return;
         }

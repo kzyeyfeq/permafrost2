@@ -3,7 +3,12 @@ package com.permafrost.block;
 import com.permafrost.config.PermafrostConfig;
 import com.permafrost.item.FlaskItem;
 import com.permafrost.registry.ModBlockEntities;
+import com.permafrost.registry.ModItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.Containers;
+import net.minecraft.world.item.crafting.CampfireCookingRecipe;
+import java.util.Optional;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -36,7 +41,7 @@ public class FirepitBlock extends CampfireBlock {
 
     /** Что стоит над огнём. */
     public enum BucketState implements StringRepresentable {
-        NONE("none"), EMPTY("empty"), ICE("ice"), WATER("water");
+        NONE("none"), EMPTY("empty"), ICE("ice"), WATER("water"), TEA("tea");
 
         private final String name;
 
@@ -143,10 +148,19 @@ public class FirepitBlock extends CampfireBlock {
             }
             return InteractionResult.sidedSuccess(client);
         }
+        if (held.is(ModItems.CONIFER_NEEDLES.get()) && bucket == BucketState.WATER
+                && held.getCount() >= PermafrostConfig.TEA_NEEDLES.get()) {
+            if (!client) {
+                setBucket(level, pos, state, BucketState.TEA, SoundEvents.BREWING_STAND_BREW);
+                if (!player.getAbilities().instabuild) held.shrink(PermafrostConfig.TEA_NEEDLES.get());
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
         if (held.getItem() instanceof FlaskItem flask) {
-            if (bucket == BucketState.WATER && FlaskItem.getDoses(held) < FlaskItem.MAX_DOSES) {
+            boolean potHasDrink = bucket == BucketState.WATER || bucket == BucketState.TEA;
+            if (potHasDrink && FlaskItem.getDoses(held) < FlaskItem.MAX_DOSES) {
                 if (!client) {
-                    flask.fill(held, true, level);
+                    flask.fill(held, true, level, bucket == BucketState.TEA);
                     setBucket(level, pos, state, BucketState.EMPTY, SoundEvents.BOTTLE_FILL);
                 }
                 return InteractionResult.sidedSuccess(client);
@@ -164,7 +178,7 @@ public class FirepitBlock extends CampfireBlock {
             if (!client) {
                 ItemStack give;
                 BucketState next;
-                if (bucket == BucketState.WATER) {
+                if (bucket == BucketState.WATER || bucket == BucketState.TEA) {
                     give = new ItemStack(Items.WATER_BUCKET);
                     next = BucketState.NONE;
                 } else if (bucket == BucketState.ICE) {
@@ -192,7 +206,30 @@ public class FirepitBlock extends CampfireBlock {
             }
             return InteractionResult.CONSUME;
         }
+
+        // ---- жарка еды, как на ванильном костре ----
+        Optional<CampfireCookingRecipe> recipe = fire.getCookableRecipe(held);
+        if (recipe.isPresent()) {
+            if (!client && fire.placeFood(player.getAbilities().instabuild ? held.copy() : held,
+                    recipe.get().getCookingTime())) {
+                player.awardStat(Stats.INTERACT_WITH_CAMPFIRE);
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.CONSUME;
+        }
         return InteractionResult.PASS;
+    }
+
+    /** При разборе костра еда с него выпадает. */
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        if (!state.is(newState.getBlock())) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof FirepitBlockEntity fire) {
+                Containers.dropContents(level, pos, fire.getItems());
+            }
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
     }
 
     private static void setBucket(Level level, BlockPos pos, BlockState state, BucketState value, SoundEvent sound) {

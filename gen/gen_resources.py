@@ -292,7 +292,8 @@ w(f'assets/{MOD}/models/block/bucket_water_model.json', bucket_model("minecraft:
 def bucket_parts():
     return [{"when": {"bucket": "empty"}, "apply": {"model": f"{MOD}:block/bucket_empty_model"}},
             {"when": {"bucket": "ice"}, "apply": {"model": f"{MOD}:block/bucket_ice_model"}},
-            {"when": {"bucket": "water"}, "apply": {"model": f"{MOD}:block/bucket_water_model"}}]
+            {"when": {"bucket": "water"}, "apply": {"model": f"{MOD}:block/bucket_water_model"}},
+            {"when": {"bucket": "tea"}, "apply": {"model": f"{MOD}:block/bucket_tea_model"}}]
 
 def fire_parts(model_off, model_on):
     parts = []
@@ -419,6 +420,101 @@ recipe('craft_thermos', {"type": "minecraft:crafting_shaped", "pattern": [" I ",
                          "result": {"item": f"{MOD}:thermos"}})
 recipe('craft_sticks_from_log', {"type": "minecraft:crafting_shapeless", "ingredients": [{"tag": "minecraft:logs"}],
                                  "result": {"item": "minecraft:stick", "count": 4}})
+
+# ---------------------------------------------------------------- этап 5: сито, ёлка, штык, ремонт
+def tex_save(img, kind, name):
+    img.save(tex_path(kind, name))
+
+# шишка, хвоя, кремниевый штык
+cone = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+for y in range(3, 14):
+    half = max(1, min(4, (y - 2) // 2 + 1, (14 - y)))
+    for x in range(8 - half, 8 + half):
+        shade = 95 + ((x + y) % 3) * 14 - (y - 3) * 2
+        cone.putpixel((x, y), (shade + 25, shade, shade - 38, 255))
+for (x, y) in [(7, 2), (8, 2), (8, 1)]: cone.putpixel((x, y), (80, 56, 34, 255))
+tex_save(cone, 'item', 'pine_cone')
+
+needles = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+rr = random.Random(77)
+for _ in range(9):
+    x0, y0 = rr.randint(2, 11), rr.randint(2, 12)
+    ln = rr.randint(3, 5)
+    for i in range(ln):
+        x, y = x0 + i // 2, y0 + i
+        if 0 <= x < 16 and 0 <= y < 16:
+            needles.putpixel((x, y), (rr.randint(38, 64), rr.randint(110, 150), rr.randint(60, 86), 255))
+tex_save(needles, 'item', 'conifer_needles')
+
+spike = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+for i in range(10):
+    spike.putpixel((3 + i, 12 - i), (104, 78, 46, 255)); spike.putpixel((4 + i, 12 - i), (84, 60, 34, 255))
+for (x, y) in [(10, 3), (11, 2), (12, 2), (11, 3), (12, 3), (13, 3), (12, 4), (11, 4), (10, 4), (13, 2)]:
+    spike.putpixel((x, y), (120, 124, 130, 255))
+spike.putpixel((12, 2), (190, 196, 205, 255))
+tex_save(spike, 'item', 'flint_spike')
+
+# сетка сита: прозрачные дырки
+def mesh(base, dark):
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            if x % 4 == 0 or y % 4 == 0:
+                img.putpixel((x, y), base if (x + y) % 2 == 0 else dark)
+    return img
+tex_save(mesh((150, 104, 66, 255), (118, 80, 48, 255)), 'block', 'sieve_leather')
+tex_save(mesh((176, 180, 188, 255), (128, 132, 142, 255)), 'block', 'sieve_iron')
+
+def sieve_model(mesh_tex):
+    full = lambda tex: {f: {"texture": tex} for f in ("north", "south", "east", "west", "up", "down")}
+    parts = [[0, 0, 0, 2, 4, 2], [14, 0, 0, 16, 4, 2], [0, 0, 14, 2, 4, 16], [14, 0, 14, 16, 4, 16],
+             [0, 4, 0, 16, 8, 2], [0, 4, 14, 16, 8, 16], [0, 4, 2, 2, 8, 14], [14, 4, 2, 16, 8, 14]]
+    elements = [{"from": p[:3], "to": p[3:], "faces": full("#wood")} for p in parts]
+    elements.append({"from": [2, 6, 2], "to": [14, 6.5, 14], "faces": {
+        "up": {"uv": [0, 0, 16, 16], "texture": "#mesh"}, "down": {"uv": [0, 0, 16, 16], "texture": "#mesh"}}})
+    return {"parent": "minecraft:block/block", "textures": {"wood": "minecraft:block/spruce_planks", "mesh": mesh_tex,
+            "particle": "minecraft:block/spruce_planks"}, "elements": elements}
+for n in ('leather', 'iron'):
+    w(f'assets/{MOD}/models/block/{n}_sieve_model.json', sieve_model(f"{MOD}:block/sieve_{n}"))
+    w(f'assets/{MOD}/blockstates/{n}_sieve.json', {"variants": {"": {"model": f"{MOD}:block/{n}_sieve_model"}}})
+    w(f'assets/{MOD}/models/item/{n}_sieve.json', {"parent": f"{MOD}:block/{n}_sieve_model"})
+
+w(f'assets/{MOD}/models/block/conifer_sapling_model.json', {"parent": "minecraft:block/cross", "textures": {"cross": "minecraft:block/spruce_sapling"}})
+w(f'assets/{MOD}/blockstates/conifer_sapling.json', {"variants": {"": {"model": f"{MOD}:block/conifer_sapling_model"}}})
+for n in ('pine_cone', 'conifer_needles'):
+    w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{n}"}})
+w(f'assets/{MOD}/models/item/flint_spike.json', {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{MOD}:item/flint_spike"}})
+
+# чай в ведре
+w(f'assets/{MOD}/models/block/bucket_tea_model.json', bucket_model("minecraft:block/orange_terracotta"))
+
+# лут
+def sieve_loot(name):
+    w(f'data/{MOD}/loot_tables/blocks/{name}.json', {"type": "minecraft:block", "pools": [{"rolls": 1, "conditions": surv,
+        "entries": [{"type": "minecraft:item", "name": f"{MOD}:{name}", "functions": [{"function": "minecraft:copy_nbt",
+            "source": "block_entity", "ops": [{"source": "Remaining", "target": "BlockEntityTag.Remaining", "op": "replace"}]}]}]}]})
+sieve_loot('leather_sieve'); sieve_loot('iron_sieve')
+block_loot('conifer_sapling', [pool(f'{MOD}:pine_cone')])
+# хвоя и шишка с листвы ели (ванильные саженцы не падают, мега-ели нет)
+w('data/minecraft/loot_tables/blocks/spruce_leaves.json', {"type": "minecraft:block", "pools": [
+    pool(f'{MOD}:conifer_needles', (1, 2), 0.8), pool(f'{MOD}:pine_cone', None, 0.07)]})
+
+# теги
+tag(f'data/{MOD}/tags/blocks/mineable/flint_spike.json', ['#minecraft:mineable/pickaxe', '#minecraft:mineable/shovel'])
+tag('data/minecraft/tags/blocks/mineable/axe.json', [f'{MOD}:frozen_log', f'{MOD}:campfire', f'{MOD}:leather_sieve'])
+tag('data/minecraft/tags/blocks/mineable/pickaxe.json', [f'{MOD}:frozen_stone', f'{MOD}:frozen_coal_ore', f'{MOD}:frozen_iron_ore', f'{MOD}:stone_hearth', f'{MOD}:iron_sieve'])
+
+# рецепты
+recipe('craft_flint_spike', {"type": "minecraft:crafting_shaped", "pattern": ["F", "S"],
+                             "key": {"F": {"item": "minecraft:flint"}, "S": STICKS}, "result": {"item": f"{MOD}:flint_spike"}})
+recipe('craft_leather_sieve', {"type": "minecraft:crafting_shaped", "pattern": ["SLS", "SLS"],
+                               "key": {"S": STICKS, "L": {"item": "minecraft:leather"}}, "result": {"item": f"{MOD}:leather_sieve"}})
+recipe('craft_iron_sieve', {"type": "minecraft:crafting_shaped", "pattern": ["SIS", "SIS"],
+                            "key": {"S": STICKS, "I": {"item": "minecraft:iron_ingot"}}, "result": {"item": f"{MOD}:iron_sieve"}})
+recipe('repair_tools', {"type": f"{MOD}:repair_tools"})
+# 4 камушка -> булыжник
+recipe('craft_cobblestone', {"type": "minecraft:crafting_shaped", "pattern": ["PP", "PP"],
+                             "key": {"P": {"item": f"{MOD}:pebble"}}, "result": {"item": "minecraft:cobblestone"}})
 
 # ---------------------------------------------------------------- noise settings
 ns = json.load(open(os.path.join(DATA, 'ns_1.19.2.json')))
@@ -568,7 +664,11 @@ en = {
  "item.permafrost.dirt_clod": "Clod of Dirt", "item.permafrost.ice_shard": "Ice Shard",
  "item.permafrost.sharpened_shard": "Sharpened Shard", "item.permafrost.flask": "Flask", "item.permafrost.thermos": "Thermos",
  "effect.permafrost.heat_loss": "Losing Heat", "effect.permafrost.heat_gain": "Gaining Heat",
- "effect.permafrost.per_second": "/s"}
+ "effect.permafrost.per_second": "/s",
+ "block.permafrost.leather_sieve": "Leather Sieve", "block.permafrost.iron_sieve": "Iron Sieve",
+ "block.permafrost.conifer_sapling": "Conifer Sapling",
+ "item.permafrost.conifer_needles": "Conifer Needles", "item.permafrost.pine_cone": "Pine Cone",
+ "item.permafrost.flint_spike": "Flint Spike"}
 ru = {
  "itemGroup.permafrost": "Вечная мерзлота",
  "generator.permafrost.permafrost": "Вечная мерзлота",
@@ -586,7 +686,11 @@ ru = {
  "item.permafrost.dirt_clod": "Ком земли", "item.permafrost.ice_shard": "Осколок льда",
  "item.permafrost.sharpened_shard": "Заострённый осколок", "item.permafrost.flask": "Фляга", "item.permafrost.thermos": "Термос",
  "effect.permafrost.heat_loss": "Потеря тепла", "effect.permafrost.heat_gain": "Согревание",
- "effect.permafrost.per_second": "/с"}
+ "effect.permafrost.per_second": "/с",
+ "block.permafrost.leather_sieve": "Кожаное сито", "block.permafrost.iron_sieve": "Железное сито",
+ "block.permafrost.conifer_sapling": "Росток ёлки",
+ "item.permafrost.conifer_needles": "Хвоя", "item.permafrost.pine_cone": "Шишка",
+ "item.permafrost.flint_spike": "Кремниевый штык"}
 w(f'assets/{MOD}/lang/en_us.json', en)
 w(f'assets/{MOD}/lang/ru_ru.json', ru)
 
@@ -598,7 +702,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="permafrost"
-version="0.4.0"
+version="0.5.0"
 displayName="Вечная мерзлота"
 description=\'\'\'
 Мир целиком покрыт вечной мерзлотой. Согревайся, добывай воду и еду, дойди до Йети.
