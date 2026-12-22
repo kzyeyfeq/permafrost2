@@ -1,7 +1,11 @@
 package com.permafrost.client;
 
 import com.permafrost.Permafrost;
+import com.permafrost.item.FlaskItem;
 import com.permafrost.registry.ModBlocks;
+import com.permafrost.registry.ModItems;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraftforge.api.distmarker.Dist;
@@ -19,6 +23,11 @@ public class ClientSetup {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            ResourceLocation content = new ResourceLocation(Permafrost.MODID, "content");
+            ItemProperties.register(ModItems.FLASK.get(), content,
+                    (stack, level, entity, seed) -> FlaskItem.contentIndex(stack) * 0.1F);
+            ItemProperties.register(ModItems.THERMOS.get(), content,
+                    (stack, level, entity, seed) -> FlaskItem.contentIndex(stack) * 0.1F);
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.STICK_PILE.get(), RenderType.cutout());
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.PEBBLE_PILE.get(), RenderType.cutout());
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.CAMPFIRE.get(), RenderType.cutout());
@@ -32,6 +41,7 @@ public class ClientSetup {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.FIREPIT.get(), FirepitRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.SIEVE.get(), SieveRenderer::new);
     }
 
     @SubscribeEvent

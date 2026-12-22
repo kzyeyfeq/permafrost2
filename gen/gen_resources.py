@@ -275,15 +275,19 @@ for n in ['pebble', 'frozen_clod', 'frozen_pebbles', 'frozen_coal', 'frozen_raw_
     w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{n}"}})
 
 # костёр: ванильные модели + ведро над огнём; очаг: ванильный костёр на камнях (камни снизу, брёвна сверху)
+def box(frm, to, tex="#metal"):
+    return {"from": frm, "to": to, "faces": {f: {"texture": tex} for f in ("north", "south", "east", "west", "up", "down")}}
 def bucket_model(content_tex):
     elements = [
-        {"from": [5, 5, 5], "to": [11, 11, 11], "faces": {
-            "north": {"uv": [0, 0, 16, 16], "texture": "#metal"}, "south": {"uv": [0, 0, 16, 16], "texture": "#metal"},
-            "east": {"uv": [0, 0, 16, 16], "texture": "#metal"}, "west": {"uv": [0, 0, 16, 16], "texture": "#metal"},
-            "up": {"uv": [0, 0, 16, 16], "texture": "#metal"}, "down": {"uv": [0, 0, 16, 16], "texture": "#metal"}}},
-        {"from": [5.5, 10.9, 5.5], "to": [10.5, 11.05, 10.5], "faces": {
-            "up": {"uv": [0, 0, 16, 16], "texture": "#content"}}}]
-    return {"textures": {"metal": "minecraft:block/iron_block", "content": content_tex, "particle": "minecraft:block/iron_block"},
+        box([4, 5.5, 4], [12, 7, 12]),                    # дно
+        box([3, 7, 3], [13, 12, 13]),                     # корпус
+        box([3, 12, 3], [13, 14, 4]), box([3, 12, 12], [13, 14, 13]),
+        box([3, 12, 4], [4, 14, 12]), box([12, 12, 4], [13, 14, 12]),   # борт
+        box([2.5, 14, 7.5], [3.5, 16, 8.5]), box([12.5, 14, 7.5], [13.5, 16, 8.5]),
+        box([2.5, 16, 7.5], [13.5, 17, 8.5]),             # дужка
+        {"from": [4, 12, 4], "to": [12, 12.6, 12], "faces": {"up": {"texture": "#content"}}}]   # содержимое
+    return {"parent": "minecraft:block/block",
+            "textures": {"metal": "minecraft:block/iron_block", "content": content_tex, "particle": "minecraft:block/iron_block"},
             "elements": elements}
 w(f'assets/{MOD}/models/block/bucket_empty_model.json', bucket_model("minecraft:block/black_concrete"))
 w(f'assets/{MOD}/models/block/bucket_ice_model.json', bucket_model("minecraft:block/ice"))
@@ -295,16 +299,42 @@ def bucket_parts():
             {"when": {"bucket": "water"}, "apply": {"model": f"{MOD}:block/bucket_water_model"}},
             {"when": {"bucket": "tea"}, "apply": {"model": f"{MOD}:block/bucket_tea_model"}}]
 
-def fire_parts(model_off, model_on):
+def fire_parts(model_off, model_on, model_on_low):
+    """Без ведра полное пламя; с ведром пламя низкое и не проходит сквозь ведро."""
     parts = []
     for facing, y in (('east', 270), ('north', 180), ('south', 0), ('west', 90)):
-        for lit, model in (('false', model_off), ('true', model_on)):
+        for lit, model, extra in (('false', model_off, {}), ('true', model_on, {"bucket": "none"}),
+                                  ('true', model_on_low, {"bucket": "empty|ice|water|tea"})):
             apply = {"model": model}
             if y: apply["y"] = y
-            parts.append({"when": {"facing": facing, "lit": lit}, "apply": apply})
+            when = {"facing": facing, "lit": lit}
+            when.update(extra)
+            parts.append({"when": when, "apply": apply})
     return parts + bucket_parts()
 
-w(f'assets/{MOD}/blockstates/campfire.json', {"multipart": fire_parts("minecraft:block/campfire_off", "minecraft:block/campfire")})
+def low_fire(elements, shift):
+    """Брёвна сдвигаются на shift, пламя сплющивается до 5 пикселей над брёвнами."""
+    out = []
+    for e in elements:
+        e = copy.deepcopy(e)
+        is_fire = any(f.get('texture') == '#fire' for f in e['faces'].values())
+        if is_fire:
+            e['from'][1] = shift
+            e['to'][1] = shift + 5
+        else:
+            e['from'][1] += shift
+            e['to'][1] += shift
+        if 'rotation' in e and 'origin' in e['rotation']:
+            e['rotation']['origin'][1] = shift
+        out.append(e)
+    return out
+_tpl = json.load(open(os.path.join(DATA, 'vanilla_template_campfire.json')))
+w(f'assets/{MOD}/models/block/campfire_low_model.json', {"parent": "minecraft:block/block", "textures": {
+    "particle": "minecraft:block/campfire_log_lit", "log": "minecraft:block/campfire_log",
+    "lit_log": "minecraft:block/campfire_log_lit", "fire": "minecraft:block/campfire_fire"},
+    "elements": low_fire(_tpl['elements'], 0)})
+w(f'assets/{MOD}/blockstates/campfire.json', {"multipart": fire_parts(
+    "minecraft:block/campfire_off", "minecraft:block/campfire", f"{MOD}:block/campfire_low_model")})
 
 # каменный очаг: 7 камней по кругу (высота 3), ванильные брёвна и огонь приподняты на 3
 RAISE = 3
@@ -337,13 +367,16 @@ on_tex = {"particle": "minecraft:block/campfire_log_lit", "log": "minecraft:bloc
           "stone": "minecraft:block/cobblestone"}
 w(f'assets/{MOD}/models/block/stone_hearth_lit_model.json',
   {"parent": "minecraft:block/block", "textures": on_tex, "elements": stone_elements() + raised(tpl_v['elements'])})
+_low_elements = low_fire(tpl_v['elements'], RAISE)
+w(f'assets/{MOD}/models/block/stone_hearth_low_model.json',
+  {"parent": "minecraft:block/block", "textures": on_tex, "elements": stone_elements() + _low_elements})
 w(f'assets/{MOD}/blockstates/stone_hearth.json', {"multipart": fire_parts(
-    f"{MOD}:block/stone_hearth_unlit_model", f"{MOD}:block/stone_hearth_lit_model")})
+    f"{MOD}:block/stone_hearth_unlit_model", f"{MOD}:block/stone_hearth_lit_model", f"{MOD}:block/stone_hearth_low_model")})
 
 for n in ['campfire', 'stone_hearth']:
     w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{n}"}})
 
-for n in ['frozen_stick', 'fire_starter', 'dirt_clod', 'ice_shard', 'sharpened_shard', 'flask', 'thermos']:
+for n in ['frozen_stick', 'fire_starter', 'dirt_clod', 'ice_shard', 'sharpened_shard']:
     w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{n}"}})
 
 # ---------------------------------------------------------------- loot tables
@@ -467,10 +500,10 @@ tex_save(mesh((176, 180, 188, 255), (128, 132, 142, 255)), 'block', 'sieve_iron'
 
 def sieve_model(mesh_tex):
     full = lambda tex: {f: {"texture": tex} for f in ("north", "south", "east", "west", "up", "down")}
-    parts = [[0, 0, 0, 2, 4, 2], [14, 0, 0, 16, 4, 2], [0, 0, 14, 2, 4, 16], [14, 0, 14, 16, 4, 16],
-             [0, 4, 0, 16, 8, 2], [0, 4, 14, 16, 8, 16], [0, 4, 2, 2, 8, 14], [14, 4, 2, 16, 8, 14]]
+    parts = [[0, 0, 0, 2, 8, 2], [14, 0, 0, 16, 8, 2], [0, 0, 14, 2, 8, 16], [14, 0, 14, 16, 8, 16],
+             [0, 8, 0, 16, 12, 2], [0, 8, 14, 16, 12, 16], [0, 8, 2, 2, 12, 14], [14, 8, 2, 16, 12, 14]]
     elements = [{"from": p[:3], "to": p[3:], "faces": full("#wood")} for p in parts]
-    elements.append({"from": [2, 6, 2], "to": [14, 6.5, 14], "faces": {
+    elements.append({"from": [2, 10, 2], "to": [14, 10.5, 14], "faces": {
         "up": {"uv": [0, 0, 16, 16], "texture": "#mesh"}, "down": {"uv": [0, 0, 16, 16], "texture": "#mesh"}}})
     return {"parent": "minecraft:block/block", "textures": {"wood": "minecraft:block/spruce_planks", "mesh": mesh_tex,
             "particle": "minecraft:block/spruce_planks"}, "elements": elements}
@@ -483,6 +516,39 @@ w(f'assets/{MOD}/models/block/conifer_sapling_model.json', {"parent": "minecraft
 w(f'assets/{MOD}/blockstates/conifer_sapling.json', {"variants": {"": {"model": f"{MOD}:block/conifer_sapling_model"}}})
 for n in ('pine_cone', 'conifer_needles'):
     w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{n}"}})
+def variant(base, fluid, steam, box_xy):
+    img = base.copy()
+    x0, x1, y0, y1 = box_xy
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            img.putpixel((x, y), fluid)
+    if steam:
+        for (x, y) in [(6, 1), (7, 0), (8, 1), (9, 0)]:
+            img.putpixel((x, y), (236, 241, 248, 255))
+    return img
+CONTENT = [('cold', (62, 118, 205, 255), False), ('hot', (120, 195, 255, 255), True),
+           ('tea_cold', (140, 92, 46, 255), False), ('tea_hot', (196, 124, 52, 255), True)]
+for item_name, base_img, box_xy in (('flask', flask, (5, 10, 8, 12)), ('thermos', thermos, (6, 9, 8, 13))):
+    base_img.save(tex_path('item', item_name))
+    overrides = []
+    for idx, (suffix, fluid, steam) in enumerate(CONTENT, start=1):
+        variant(base_img, fluid, steam, box_xy).save(tex_path('item', f'{item_name}_{suffix}'))
+        w(f'assets/{MOD}/models/item/{item_name}_{suffix}.json', {"parent": "minecraft:item/generated",
+          "textures": {"layer0": f"{MOD}:item/{item_name}_{suffix}"}})
+        overrides.append({"predicate": {f"{MOD}:content": round(idx * 0.1, 1)}, "model": f"{MOD}:item/{item_name}_{suffix}"})
+    w(f'assets/{MOD}/models/item/{item_name}.json', {"parent": "minecraft:item/generated",
+      "textures": {"layer0": f"{MOD}:item/{item_name}"}, "overrides": overrides})
+
+# мёрзлая горсть песка, горсть песка, мёрзлый кремень
+item_blob((224, 206, 142), 61, 0.0, 'cluster').save(tex_path('item', 'sand_pinch'))
+item_blob((224, 206, 142), 62, 0.32, 'cluster').save(tex_path('item', 'frozen_sand_pinch'))
+item_blob((62, 64, 70), 63, 0.28, 'lump').save(tex_path('item', 'frozen_flint'))
+for n in ('sand_pinch', 'frozen_sand_pinch', 'frozen_flint'):
+    w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{n}"}})
+# каменные инструменты мода (ванильные текстуры)
+for n in ('pickaxe', 'axe', 'shovel', 'hoe', 'sword'):
+    w(f'assets/{MOD}/models/item/stone_{n}.json', {"parent": "minecraft:item/handheld", "textures": {"layer0": f"minecraft:item/stone_{n}"}})
+
 w(f'assets/{MOD}/models/item/flint_spike.json', {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{MOD}:item/flint_spike"}})
 
 # чай в ведре
@@ -512,6 +578,17 @@ recipe('craft_leather_sieve', {"type": "minecraft:crafting_shaped", "pattern": [
 recipe('craft_iron_sieve', {"type": "minecraft:crafting_shaped", "pattern": ["SIS", "SIS"],
                             "key": {"S": STICKS, "I": {"item": "minecraft:iron_ingot"}}, "result": {"item": f"{MOD}:iron_sieve"}})
 recipe('repair_tools', {"type": f"{MOD}:repair_tools"})
+recipe('craft_sand_block', {"type": "minecraft:crafting_shaped", "pattern": ["SS", "SS"],
+                            "key": {"S": {"item": f"{MOD}:sand_pinch"}}, "result": {"item": "minecraft:sand"}})
+_C = {"item": "minecraft:cobblestone"}
+for _name, _pattern, _tool in (('pickaxe', ["CCC", " S ", " S "], 'stone_pickaxe'), ('axe', ["CC", "CS", " S"], 'stone_axe'),
+                               ('shovel', ["C", "S", "S"], 'stone_shovel'), ('hoe', ["CC", " S", " S"], 'stone_hoe'),
+                               ('sword', ["C", "C", "S"], 'stone_sword')):
+    recipe(f'craft_{_tool}', {"type": "minecraft:crafting_shaped", "pattern": _pattern,
+                              "key": {"C": _C, "S": STICKS}, "result": {"item": f"{MOD}:{_tool}"}})
+    # ванильные каменные инструменты отключены (у мода свои, с прочностью 50)
+    w(f'data/minecraft/recipes/stone_{_name}.json', {"conditions": [{"type": "forge:false"}],
+      "type": "minecraft:crafting_shapeless", "ingredients": [{"item": "minecraft:stick"}], "result": {"item": "minecraft:stick"}})
 # 4 камушка -> булыжник
 recipe('craft_cobblestone', {"type": "minecraft:crafting_shaped", "pattern": ["PP", "PP"],
                              "key": {"P": {"item": f"{MOD}:pebble"}}, "result": {"item": "minecraft:cobblestone"}})
@@ -567,18 +644,15 @@ placed('ore_frozen_iron', 'ore_frozen_iron', [{"type": "minecraft:count", "count
        {"type": "minecraft:height_range", "height": uniform_height(-64, 24)}, BIOME])
 placed('ice_vein', 'ice_vein', [rarity(2), IN_SQ, SURF, BIOME])
 
-def patch(block_name, tries):
-    on_snow = {"type": "minecraft:all_of", "predicates": [
-        {"type": "minecraft:matching_blocks", "blocks": "minecraft:air"},
-        {"type": "minecraft:matching_blocks", "blocks": "minecraft:snow_block", "offset": [0, -1, 0]}]}
-    return {"tries": tries, "xz_spread": 6, "y_spread": 2, "feature": {
-        "feature": {"type": "minecraft:simple_block", "config": {"to_place": {
-            "type": "minecraft:simple_state_provider", "state": {"Name": f"{MOD}:{block_name}"}}}},
-        "placement": [{"type": "minecraft:block_predicate_filter", "predicate": on_snow}]}}
-cfg('stick_patch', 'minecraft:random_patch', patch('stick_pile', 12))
-cfg('pebble_patch', 'minecraft:random_patch', patch('pebble_pile', 12))
-placed('stick_patch', 'stick_patch', [IN_SQ, SURF, BIOME])
-placed('pebble_patch', 'pebble_patch', [IN_SQ, SURF, BIOME])
+def single(block_name):
+    return {"to_place": {"type": "minecraft:simple_state_provider", "state": {"Name": f"{MOD}:{block_name}"}}}
+ON_SNOW = {"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:all_of", "predicates": [
+    {"type": "minecraft:matching_blocks", "blocks": "minecraft:air"},
+    {"type": "minecraft:matching_blocks", "blocks": "minecraft:snow_block", "offset": [0, -1, 0]}]}}
+cfg('stick_patch', 'minecraft:simple_block', single('stick_pile'))
+cfg('pebble_patch', 'minecraft:simple_block', single('pebble_pile'))
+placed('stick_patch', 'stick_patch', [IN_SQ, SURF, ON_SNOW, BIOME])                 # 1 россыпь на чанк
+placed('pebble_patch', 'pebble_patch', [rarity(3), IN_SQ, SURF, ON_SNOW, BIOME])    # 1 россыпь на 3 чанка
 
 cfg('dead_stump', 'minecraft:block_column', {
     "direction": "up", "prioritize_tip": False,
@@ -598,7 +672,7 @@ def spawners(base, creature, monster):
     sp['monster'] = monster
     return sp
 
-rabbit = {"type": "minecraft:rabbit", "weight": 10, "minCount": 2, "maxCount": 3}
+rabbit = {"type": "minecraft:rabbit", "weight": 40, "minCount": 2, "maxCount": 4}
 sheep = {"type": "minecraft:sheep", "weight": 12, "minCount": 2, "maxCount": 4}
 stray = {"type": "minecraft:stray", "weight": 80, "minCount": 1, "maxCount": 2}
 zombie = {"type": "minecraft:zombie", "weight": 40, "minCount": 1, "maxCount": 2}
@@ -620,6 +694,7 @@ def make_biome(base, feats, creature, monster, ocean=False):
     b['features'] = feats
     b['spawners'] = spawners(base, creature, monster)
     b['spawn_costs'] = {}
+    b['creature_spawn_probability'] = 0.25
     b['carvers'] = {"air": ["minecraft:cave", "minecraft:cave_extra_underground", "minecraft:canyon"]}
     return b
 
@@ -665,6 +740,10 @@ en = {
  "item.permafrost.sharpened_shard": "Sharpened Shard", "item.permafrost.flask": "Flask", "item.permafrost.thermos": "Thermos",
  "effect.permafrost.heat_loss": "Losing Heat", "effect.permafrost.heat_gain": "Gaining Heat",
  "effect.permafrost.per_second": "/s",
+ "item.permafrost.frozen_sand_pinch": "Frozen Pinch of Sand", "item.permafrost.sand_pinch": "Pinch of Sand",
+ "item.permafrost.frozen_flint": "Frozen Flint", "item.permafrost.stone_pickaxe": "Stone Pickaxe",
+ "item.permafrost.stone_axe": "Stone Axe", "item.permafrost.stone_shovel": "Stone Shovel",
+ "item.permafrost.stone_hoe": "Stone Hoe", "item.permafrost.stone_sword": "Stone Sword",
  "block.permafrost.leather_sieve": "Leather Sieve", "block.permafrost.iron_sieve": "Iron Sieve",
  "block.permafrost.conifer_sapling": "Conifer Sapling",
  "item.permafrost.conifer_needles": "Conifer Needles", "item.permafrost.pine_cone": "Pine Cone",
@@ -687,6 +766,10 @@ ru = {
  "item.permafrost.sharpened_shard": "Заострённый осколок", "item.permafrost.flask": "Фляга", "item.permafrost.thermos": "Термос",
  "effect.permafrost.heat_loss": "Потеря тепла", "effect.permafrost.heat_gain": "Согревание",
  "effect.permafrost.per_second": "/с",
+ "item.permafrost.frozen_sand_pinch": "Мёрзлая горсть песка", "item.permafrost.sand_pinch": "Горсть песка",
+ "item.permafrost.frozen_flint": "Мёрзлый кремень", "item.permafrost.stone_pickaxe": "Каменная кирка",
+ "item.permafrost.stone_axe": "Каменный топор", "item.permafrost.stone_shovel": "Каменная лопата",
+ "item.permafrost.stone_hoe": "Каменная мотыга", "item.permafrost.stone_sword": "Каменный меч",
  "block.permafrost.leather_sieve": "Кожаное сито", "block.permafrost.iron_sieve": "Железное сито",
  "block.permafrost.conifer_sapling": "Росток ёлки",
  "item.permafrost.conifer_needles": "Хвоя", "item.permafrost.pine_cone": "Шишка",
@@ -702,7 +785,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="permafrost"
-version="0.5.0"
+version="0.6.0"
 displayName="Вечная мерзлота"
 description=\'\'\'
 Мир целиком покрыт вечной мерзлотой. Согревайся, добывай воду и еду, дойди до Йети.

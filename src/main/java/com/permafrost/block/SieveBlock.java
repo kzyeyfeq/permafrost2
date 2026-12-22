@@ -3,6 +3,7 @@ package com.permafrost.block;
 import com.permafrost.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -14,16 +15,18 @@ import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Сито: просеивает блок снега в редкий лут. Кожаное быстро изнашивается, железное служит дольше и даёт шишки. */
+/** Сито: ПКМ блоком снега запускает просеивание, ПКМ пустой рукой забирает то, что просеялось. */
 public class SieveBlock extends BaseEntityBlock {
     public enum Kind { LEATHER, IRON }
 
-    private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 8.0D, 16.0D);
+    private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 12.0D, 16.0D);
 
     private final Kind kind;
 
@@ -52,17 +55,45 @@ public class SieveBlock extends BaseEntityBlock {
     }
 
     @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide ? null
+                : createTickerHelper(type, ModBlockEntities.SIEVE.get(), SieveBlockEntity::serverTick);
+    }
+
+    @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                  InteractionHand hand, BlockHitResult hit) {
-        ItemStack held = player.getItemInHand(hand);
-        if (!held.is(Items.SNOW_BLOCK)) return InteractionResult.PASS;
-        if (level.isClientSide) return InteractionResult.SUCCESS;
         BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof SieveBlockEntity sieve) || !(level instanceof ServerLevel serverLevel)) {
-            return InteractionResult.PASS;
+        if (!(be instanceof SieveBlockEntity sieve)) return InteractionResult.PASS;
+        ItemStack held = player.getItemInHand(hand);
+
+        if (held.is(Items.SNOW_BLOCK)) {
+            if (sieve.isSifting() || sieve.hasOutputs()) return InteractionResult.PASS;
+            if (level.isClientSide) return InteractionResult.SUCCESS;
+            if (!(level instanceof ServerLevel serverLevel)) return InteractionResult.PASS;
+            if (!player.getAbilities().instabuild) held.shrink(1);
+            sieve.start(serverLevel, kind);
+            return InteractionResult.CONSUME;
         }
-        if (!player.getAbilities().instabuild) held.shrink(1);
-        sieve.sift(serverLevel, pos, kind);
-        return InteractionResult.CONSUME;
+        if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && sieve.hasOutputs()) {
+            if (!level.isClientSide) sieve.collect(player);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return InteractionResult.PASS;
+    }
+
+    /** При разборе сита просеянное и недопросеянный снег выпадают. */
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        if (!state.is(newState.getBlock())) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof SieveBlockEntity sieve) {
+                Containers.dropContents(level, pos, sieve.getOutputs());
+                if (sieve.isSifting()) {
+                    Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), new ItemStack(Items.SNOW_BLOCK));
+                }
+            }
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
     }
 }

@@ -44,6 +44,8 @@ public final class PermafrostConfig {
     public static final ForgeConfigSpec.IntValue SIEVE_LEATHER_MAX;
     public static final ForgeConfigSpec.IntValue SIEVE_IRON_MIN;
     public static final ForgeConfigSpec.IntValue SIEVE_IRON_MAX;
+    public static final ForgeConfigSpec.IntValue SIEVE_LEATHER_SECONDS;
+    public static final ForgeConfigSpec.IntValue SIEVE_IRON_SECONDS;
     public static final ForgeConfigSpec.DoubleValue SIEVE_IRON_BONUS;
     public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_DIRT;
     public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_SAND;
@@ -179,6 +181,10 @@ public final class PermafrostConfig {
         SIEVE_LEATHER_MAX = b.defineInRange("sieveLeatherMaxBlocks", 5, 1, 1000);
         SIEVE_IRON_MIN = b.defineInRange("sieveIronMinBlocks", 10, 1, 1000);
         SIEVE_IRON_MAX = b.defineInRange("sieveIronMaxBlocks", 15, 1, 1000);
+        SIEVE_LEATHER_SECONDS = b.comment("Сколько секунд просеивается один блок снега в кожаном сите")
+                .defineInRange("sieveLeatherSecondsPerBlock", 20, 1, 3600);
+        SIEVE_IRON_SECONDS = b.comment("Сколько секунд просеивается один блок снега в железном сите")
+                .defineInRange("sieveIronSecondsPerBlock", 10, 1, 3600);
         SIEVE_IRON_BONUS = b.comment("Добавка к шансу каждого дропа у железного сита (0.01 = +1%)")
                 .defineInRange("sieveIronBonus", 0.01, 0.0, 1.0);
         SIEVE_CHANCE_DIRT = b.comment("Шанс комка земли на один просеянный блок снега")

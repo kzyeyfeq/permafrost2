@@ -41,6 +41,14 @@ public class FlaskItem extends Item {
         return tag != null && tag.getInt("Doses") > 0 && tag.getBoolean("Hot");
     }
 
+    /** 0 пусто, 1 холодная вода, 2 горячая вода, 3 холодный чай, 4 горячий чай (для внешнего вида предмета). */
+    public static int contentIndex(ItemStack stack) {
+        if (getDoses(stack) <= 0) return 0;
+        boolean hot = isHot(stack);
+        if (isTea(stack)) return hot ? 4 : 3;
+        return hot ? 2 : 1;
+    }
+
     private int hotSeconds() {
         return thermos ? PermafrostConfig.THERMOS_HOT_SECONDS.get() : PermafrostConfig.FLASK_HOT_SECONDS.get();
     }

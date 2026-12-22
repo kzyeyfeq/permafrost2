@@ -5,8 +5,14 @@ import com.permafrost.item.FireStarterItem;
 import com.permafrost.item.FlaskItem;
 import com.permafrost.item.FlintSpikeItem;
 import com.permafrost.item.SharpenedShardItem;
+import com.permafrost.item.StoneToolTier;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.ItemNameBlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.registries.DeferredRegister;
@@ -25,6 +31,19 @@ public final class ModItems {
     public static final RegistryObject<Item> FROZEN_RAW_IRON = simple("frozen_raw_iron");
     public static final RegistryObject<Item> FROZEN_STICK = simple("frozen_stick");
     public static final RegistryObject<Item> DIRT_CLOD = simple("dirt_clod");
+    public static final RegistryObject<Item> FROZEN_SAND_PINCH = simple("frozen_sand_pinch");
+    public static final RegistryObject<Item> SAND_PINCH = simple("sand_pinch");
+    public static final RegistryObject<Item> FROZEN_FLINT = simple("frozen_flint");
+    public static final RegistryObject<Item> STONE_PICKAXE = ITEMS.register("stone_pickaxe",
+            () -> new PickaxeItem(StoneToolTier.INSTANCE, 1, -2.8F, new Item.Properties().tab(ModTabs.MAIN)));
+    public static final RegistryObject<Item> STONE_AXE = ITEMS.register("stone_axe",
+            () -> new AxeItem(StoneToolTier.INSTANCE, 7.0F, -3.2F, new Item.Properties().tab(ModTabs.MAIN)));
+    public static final RegistryObject<Item> STONE_SHOVEL = ITEMS.register("stone_shovel",
+            () -> new ShovelItem(StoneToolTier.INSTANCE, 1.5F, -3.0F, new Item.Properties().tab(ModTabs.MAIN)));
+    public static final RegistryObject<Item> STONE_HOE = ITEMS.register("stone_hoe",
+            () -> new HoeItem(StoneToolTier.INSTANCE, -1, -2.0F, new Item.Properties().tab(ModTabs.MAIN)));
+    public static final RegistryObject<Item> STONE_SWORD = ITEMS.register("stone_sword",
+            () -> new SwordItem(StoneToolTier.INSTANCE, 3, -2.4F, new Item.Properties().tab(ModTabs.MAIN)));
     public static final RegistryObject<Item> ICE_SHARD = simple("ice_shard");
     public static final RegistryObject<Item> SHARPENED_SHARD = ITEMS.register("sharpened_shard",
             () -> new SharpenedShardItem(new Item.Properties().tab(ModTabs.MAIN)));

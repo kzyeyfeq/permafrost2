@@ -32,15 +32,20 @@ import net.minecraft.world.phys.AABB;
 public class FirepitBlockEntity extends BlockEntity {
     private static final String THAW_TAG = "permafrost_thaw";
 
-    private final NonNullList<ItemStack> items = NonNullList.withSize(4, ItemStack.EMPTY);
-    private final int[] cookingProgress = new int[4];
-    private final int[] cookingTime = new int[4];
+    private final NonNullList<ItemStack> items;
+    private final int[] cookingProgress;
+    private final int[] cookingTime;
     private int burnTicks;
     private int meltSeconds;
     private int secondTimer;
 
     public FirepitBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.FIREPIT.get(), pos, state);
+        // костёр жарит 4 предмета, каменный очаг 8 (4 по углам и 4 посередине сторон)
+        int slots = state.getBlock() instanceof FirepitBlock block && block.getTier() == FirepitBlock.Tier.HEARTH ? 8 : 4;
+        items = NonNullList.withSize(slots, ItemStack.EMPTY);
+        cookingProgress = new int[slots];
+        cookingTime = new int[slots];
     }
 
     public boolean hasFuel() {

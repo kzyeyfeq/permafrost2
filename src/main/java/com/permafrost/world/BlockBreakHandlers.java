@@ -33,7 +33,7 @@ public class BlockBreakHandlers {
         }
     }
 
-    /** Лёд ломается без воды. Даёт один осколок льда (кроме кирки и лопаты, которые его крошат). */
+    /** Лёд ломается без воды. Даёт 1-2 осколка льда (кроме кирки и лопаты, которые его крошат). */
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
@@ -50,7 +50,7 @@ public class BlockBreakHandlers {
         ItemStack held = player.getMainHandItem();
         Item tool = held.getItem();
         if (!(tool instanceof PickaxeItem) && !(tool instanceof ShovelItem)) {
-            Block.popResource(level, pos, new ItemStack(ModItems.ICE_SHARD.get()));
+            Block.popResource(level, pos, new ItemStack(ModItems.ICE_SHARD.get(), 1 + level.random.nextInt(2)));
         }
         if (tool instanceof SharpenedShardItem) {
             held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
