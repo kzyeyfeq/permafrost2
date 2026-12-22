@@ -593,6 +593,116 @@ for _name, _pattern, _tool in (('pickaxe', ["CCC", " S ", " S "], 'stone_pickaxe
 recipe('craft_cobblestone', {"type": "minecraft:crafting_shaped", "pattern": ["PP", "PP"],
                              "key": {"P": {"item": f"{MOD}:pebble"}}, "result": {"item": "minecraft:cobblestone"}})
 
+# ---------------------------------------------------------------- этап 6: туши, еда, ножи
+def meat_icon(base, fat, frost_amt, seed):
+    r = random.Random(seed)
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            v = ((x - 7.5) / 6.0) ** 2 + ((y - 8.0) / 4.5) ** 2
+            if v <= 1.0:
+                c = fat if v > 0.68 else base
+                d = r.randint(-12, 12)
+                px = tuple(max(0, min(255, c[i] + d)) for i in range(3)) + (255,)
+                if r.random() < frost_amt:
+                    px = r.choice([(225, 240, 250, 255), (200, 225, 242, 255)])
+                img.putpixel((x, y), px)
+    return img
+meat_icon((170, 82, 96), (214, 190, 190), 0.34, 81).save(tex_path('item', 'frozen_meat'))
+meat_icon((188, 62, 62), (232, 200, 180), 0.0, 82).save(tex_path('item', 'thawed_meat'))
+meat_icon((130, 74, 42), (196, 140, 86), 0.0, 83).save(tex_path('item', 'cooked_meat'))
+
+def hide_icon(color, seed):
+    r = random.Random(seed)
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    for y in range(2, 14):
+        for x in range(3, 13):
+            if (x in (3, 12)) and (5 <= y <= 10): continue
+            d = r.randint(-14, 14)
+            img.putpixel((x, y), tuple(max(0, min(255, color[i] + d)) for i in range(3)) + (255,))
+    for (x, y) in [(2, 2), (13, 2), (2, 13), (13, 13)]:
+        img.putpixel((x, y), tuple(max(0, c - 30) for c in color) + (255,))
+    return img
+hide_icon((222, 214, 196), 84).save(tex_path('item', 'sheep_hide'))
+hide_icon((128, 124, 120), 85).save(tex_path('item', 'wolf_hide'))
+hide_icon((110, 80, 52), 86).save(tex_path('item', 'bear_hide'))
+item_blob((236, 222, 160), 87, 0.0, 'lump').save(tex_path('item', 'fat'))
+item_blob((150, 96, 96), 88, 0.12, 'lump').save(tex_path('item', 'carcass'))
+
+def knife_icon(blade, handle):
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    for i in range(5):
+        img.putpixel((3 + i, 12 - i), handle); img.putpixel((4 + i, 12 - i), tuple(max(0, c - 30) for c in handle[:3]) + (255,))
+    for i in range(7):
+        x, y = 8 + i // 1, 7 - i
+        if x < 15 and y > 0:
+            img.putpixel((x, y), blade); img.putpixel((x, y + 1), tuple(max(0, c - 45) for c in blade[:3]) + (255,))
+    return img
+knife_icon((158, 162, 170, 255), (112, 82, 50, 255)).save(tex_path('item', 'stone_knife'))
+knife_icon((232, 226, 204, 255), (112, 82, 50, 255)).save(tex_path('item', 'bone_knife'))
+
+for n in ('frozen_meat', 'thawed_meat', 'cooked_meat', 'sheep_hide', 'wolf_hide', 'bear_hide', 'fat', 'carcass'):
+    w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{n}"}})
+for n in ('stone_knife', 'bone_knife'):
+    w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{MOD}:item/{n}"}})
+
+# модели туш: тело, голова, ноги; красные пятна по мере разделки
+SKINS = {"sheep": "minecraft:block/white_wool", "rabbit": "minecraft:block/brown_wool",
+         "wolf": "minecraft:block/light_gray_wool", "bear": "minecraft:block/white_concrete_powder"}
+def carcass_model(animal):
+    if animal == 'rabbit':
+        parts = [box([4, 0, 5], [11, 4, 11], "#skin"), box([11, 0, 6], [14, 4, 10], "#skin"),
+                 box([13, 4, 6.5], [13.5, 7, 7.5], "#skin"), box([13, 4, 8.5], [13.5, 7, 9.5], "#skin")]
+    else:
+        big = animal == 'bear'
+        parts = [box([1 if big else 2, 0, 3 if big else 4], [12, 8 if big else 6, 13 if big else 12], "#skin"),
+                 box([12, 0, 5], [16, 6 if big else 5, 11], "#skin"),
+                 box([3, 0, 12 if not big else 13], [5, 2, 16], "#skin"), box([9, 0, 12 if not big else 13], [11, 2, 16], "#skin")]
+    return {"parent": "minecraft:block/block", "textures": {"skin": SKINS[animal], "particle": SKINS[animal]}, "elements": parts}
+def cut_model(level):
+    top = 8.05
+    patches = [box([4, 0, 6], [9, 6.1, 10], "#meat")]
+    if level == 2:
+        patches.append(box([2.9, 0, 4.9], [6, 6.15, 7], "#meat"))
+        patches.append(box([8, 0, 9], [11.1, 6.15, 11.1], "#meat"))
+    return {"textures": {"meat": "minecraft:block/red_terracotta", "particle": "minecraft:block/red_terracotta"}, "elements": patches}
+parts = []
+for animal in SKINS:
+    w(f'assets/{MOD}/models/block/carcass_{animal}_model.json', carcass_model(animal))
+for lvl in (1, 2):
+    w(f'assets/{MOD}/models/block/carcass_cut{lvl}_model.json', cut_model(lvl))
+for facing, y in (('east', 0), ('south', 90), ('west', 180), ('north', 270)):
+    for animal in SKINS:
+        apply = {"model": f"{MOD}:block/carcass_{animal}_model"}
+        if y: apply["y"] = y
+        parts.append({"when": {"animal": animal, "facing": facing}, "apply": apply})
+    for lvl in (1, 2):
+        apply = {"model": f"{MOD}:block/carcass_cut{lvl}_model"}
+        if y: apply["y"] = y
+        parts.append({"when": {"cuts": str(lvl), "facing": facing}, "apply": apply})
+w(f'assets/{MOD}/blockstates/carcass.json', {"multipart": parts})
+
+# тушу можно сломать и перенести: выпадает предмет с тем же животным
+w(f'data/{MOD}/loot_tables/blocks/carcass.json', {"type": "minecraft:block", "pools": [{"rolls": 1, "conditions": surv,
+    "entries": [{"type": "minecraft:item", "name": f"{MOD}:carcass", "functions": [
+        {"function": "minecraft:copy_state", "block": f"{MOD}:carcass", "properties": ["animal"]}]}]}]})
+
+# животные (овцы, медведи) могут появляться на снегу
+tag('data/minecraft/tags/blocks/animals_spawnable_on.json', ['minecraft:snow_block'])
+
+def cooking(name, ingredient, result, time, xp=0.2):
+    recipe(name, {"type": "minecraft:campfire_cooking", "ingredient": {"item": ingredient},
+                  "result": result, "experience": xp, "cookingtime": time})
+cooking('cook_thaw_meat', f"{MOD}:frozen_meat", f"{MOD}:thawed_meat", 200, 0.1)
+cooking('cook_meat', f"{MOD}:thawed_meat", f"{MOD}:cooked_meat", 600, 0.35)
+cooking('cook_sheep_hide', f"{MOD}:sheep_hide", "minecraft:leather", 400)
+cooking('cook_wolf_hide', f"{MOD}:wolf_hide", "minecraft:leather", 400)
+cooking('cook_bear_hide', f"{MOD}:bear_hide", "minecraft:leather", 600)
+recipe('craft_stone_knife', {"type": "minecraft:crafting_shaped", "pattern": ["P", "S"],
+                             "key": {"P": {"item": f"{MOD}:pebble"}, "S": STICKS}, "result": {"item": f"{MOD}:stone_knife"}})
+recipe('craft_bone_knife', {"type": "minecraft:crafting_shaped", "pattern": ["B", "S"],
+                            "key": {"B": {"item": "minecraft:bone"}, "S": STICKS}, "result": {"item": f"{MOD}:bone_knife"}})
+
 # ---------------------------------------------------------------- noise settings
 ns = json.load(open(os.path.join(DATA, 'ns_1.19.2.json')))
 ns['default_block'] = {"Name": f"{MOD}:frozen_stone"}
@@ -674,6 +784,8 @@ def spawners(base, creature, monster):
 
 rabbit = {"type": "minecraft:rabbit", "weight": 40, "minCount": 2, "maxCount": 4}
 sheep = {"type": "minecraft:sheep", "weight": 12, "minCount": 2, "maxCount": 4}
+wolf = {"type": "minecraft:wolf", "weight": 6, "minCount": 2, "maxCount": 4}
+bear = {"type": "minecraft:polar_bear", "weight": 3, "minCount": 1, "maxCount": 1}
 stray = {"type": "minecraft:stray", "weight": 80, "minCount": 1, "maxCount": 2}
 zombie = {"type": "minecraft:zombie", "weight": 40, "minCount": 1, "maxCount": 2}
 
@@ -698,10 +810,10 @@ def make_biome(base, feats, creature, monster, ocean=False):
     b['carvers'] = {"air": ["minecraft:cave", "minecraft:cave_extra_underground", "minecraft:canyon"]}
     return b
 
-w(f'data/{MOD}/worldgen/biome/tundra.json', make_biome(van, features(), [rabbit, sheep], [stray, zombie]))
+w(f'data/{MOD}/worldgen/biome/tundra.json', make_biome(van, features(), [rabbit, sheep, wolf, bear], [stray, zombie]))
 w(f'data/{MOD}/worldgen/biome/ice_spikes.json',
-  make_biome(van, features(step4=['minecraft:ice_spike', 'minecraft:ice_patch']), [rabbit], [stray, zombie]))
-w(f'data/{MOD}/worldgen/biome/frozen_peaks.json', make_biome(json.load(open(os.path.join(DATA, 'v_frozen_peaks.json'))), features(), [], [stray, zombie]))
+  make_biome(van, features(step4=['minecraft:ice_spike', 'minecraft:ice_patch']), [rabbit, bear], [stray, zombie]))
+w(f'data/{MOD}/worldgen/biome/frozen_peaks.json', make_biome(json.load(open(os.path.join(DATA, 'v_frozen_peaks.json'))), features(), [rabbit, wolf, bear], [stray, zombie]))
 w(f'data/{MOD}/worldgen/biome/frozen_ocean.json',
   make_biome(van_ocean, features(step2=['minecraft:iceberg_packed', 'minecraft:iceberg_blue'], step4=['minecraft:blue_ice'], scatter=False), [], [stray]))
 
@@ -740,6 +852,11 @@ en = {
  "item.permafrost.sharpened_shard": "Sharpened Shard", "item.permafrost.flask": "Flask", "item.permafrost.thermos": "Thermos",
  "effect.permafrost.heat_loss": "Losing Heat", "effect.permafrost.heat_gain": "Gaining Heat",
  "effect.permafrost.per_second": "/s",
+ "item.permafrost.frozen_meat": "Frozen Meat", "item.permafrost.thawed_meat": "Thawed Meat",
+ "item.permafrost.cooked_meat": "Cooked Meat", "item.permafrost.sheep_hide": "Sheep Hide",
+ "item.permafrost.wolf_hide": "Wolf Hide", "item.permafrost.bear_hide": "Bear Hide", "item.permafrost.fat": "Fat",
+ "item.permafrost.stone_knife": "Stone Knife", "item.permafrost.bone_knife": "Bone Knife",
+ "block.permafrost.carcass": "Carcass",
  "item.permafrost.frozen_sand_pinch": "Frozen Pinch of Sand", "item.permafrost.sand_pinch": "Pinch of Sand",
  "item.permafrost.frozen_flint": "Frozen Flint", "item.permafrost.stone_pickaxe": "Stone Pickaxe",
  "item.permafrost.stone_axe": "Stone Axe", "item.permafrost.stone_shovel": "Stone Shovel",
@@ -766,6 +883,11 @@ ru = {
  "item.permafrost.sharpened_shard": "Заострённый осколок", "item.permafrost.flask": "Фляга", "item.permafrost.thermos": "Термос",
  "effect.permafrost.heat_loss": "Потеря тепла", "effect.permafrost.heat_gain": "Согревание",
  "effect.permafrost.per_second": "/с",
+ "item.permafrost.frozen_meat": "Мёрзлое мясо", "item.permafrost.thawed_meat": "Оттаявшее мясо",
+ "item.permafrost.cooked_meat": "Жареное мясо", "item.permafrost.sheep_hide": "Овечья шкура",
+ "item.permafrost.wolf_hide": "Волчья шкура", "item.permafrost.bear_hide": "Медвежья шкура", "item.permafrost.fat": "Жир",
+ "item.permafrost.stone_knife": "Каменный нож", "item.permafrost.bone_knife": "Костяной нож",
+ "block.permafrost.carcass": "Туша",
  "item.permafrost.frozen_sand_pinch": "Мёрзлая горсть песка", "item.permafrost.sand_pinch": "Горсть песка",
  "item.permafrost.frozen_flint": "Мёрзлый кремень", "item.permafrost.stone_pickaxe": "Каменная кирка",
  "item.permafrost.stone_axe": "Каменный топор", "item.permafrost.stone_shovel": "Каменная лопата",
@@ -785,7 +907,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="permafrost"
-version="0.6.0"
+version="0.7.0"
 displayName="Вечная мерзлота"
 description=\'\'\'
 Мир целиком покрыт вечной мерзлотой. Согревайся, добывай воду и еду, дойди до Йети.

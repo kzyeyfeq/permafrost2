@@ -1,6 +1,13 @@
 package com.permafrost.registry;
 
 import com.permafrost.Permafrost;
+import com.permafrost.config.PermafrostConfig;
+import com.permafrost.item.BoneToolTier;
+import com.permafrost.item.KnifeItem;
+import com.permafrost.item.MeatItem;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.food.FoodProperties;
 import com.permafrost.item.FireStarterItem;
 import com.permafrost.item.FlaskItem;
 import com.permafrost.item.FlintSpikeItem;
@@ -34,6 +41,27 @@ public final class ModItems {
     public static final RegistryObject<Item> FROZEN_SAND_PINCH = simple("frozen_sand_pinch");
     public static final RegistryObject<Item> SAND_PINCH = simple("sand_pinch");
     public static final RegistryObject<Item> FROZEN_FLINT = simple("frozen_flint");
+    public static final RegistryObject<Item> SHEEP_HIDE = simple("sheep_hide");
+    public static final RegistryObject<Item> WOLF_HIDE = simple("wolf_hide");
+    public static final RegistryObject<Item> BEAR_HIDE = simple("bear_hide");
+    public static final RegistryObject<Item> FAT = simple("fat");
+    public static final RegistryObject<Item> FROZEN_MEAT = ITEMS.register("frozen_meat",
+            () -> new MeatItem(new Item.Properties().tab(ModTabs.MAIN)
+                    .food(new FoodProperties.Builder().nutrition(2).saturationMod(0.1F).meat().build()),
+                    () -> -PermafrostConfig.FROZEN_MEAT_COLD.get()));
+    public static final RegistryObject<Item> THAWED_MEAT = ITEMS.register("thawed_meat",
+            () -> new MeatItem(new Item.Properties().tab(ModTabs.MAIN)
+                    .food(new FoodProperties.Builder().nutrition(3).saturationMod(0.3F).meat()
+                            .effect(() -> new MobEffectInstance(MobEffects.HUNGER, 600, 0), 0.3F).build()),
+                    () -> 0.0D));
+    public static final RegistryObject<Item> COOKED_MEAT = ITEMS.register("cooked_meat",
+            () -> new MeatItem(new Item.Properties().tab(ModTabs.MAIN)
+                    .food(new FoodProperties.Builder().nutrition(8).saturationMod(0.8F).meat().build()),
+                    () -> PermafrostConfig.COOKED_MEAT_WARMTH.get()));
+    public static final RegistryObject<Item> STONE_KNIFE = ITEMS.register("stone_knife",
+            () -> new KnifeItem(StoneToolTier.INSTANCE, new Item.Properties().tab(ModTabs.MAIN)));
+    public static final RegistryObject<Item> BONE_KNIFE = ITEMS.register("bone_knife",
+            () -> new KnifeItem(BoneToolTier.INSTANCE, new Item.Properties().tab(ModTabs.MAIN)));
     public static final RegistryObject<Item> STONE_PICKAXE = ITEMS.register("stone_pickaxe",
             () -> new PickaxeItem(StoneToolTier.INSTANCE, 1, -2.8F, new Item.Properties().tab(ModTabs.MAIN)));
     public static final RegistryObject<Item> STONE_AXE = ITEMS.register("stone_axe",
@@ -69,6 +97,7 @@ public final class ModItems {
     public static final RegistryObject<Item> PEBBLE_PILE = blockItem("pebble_pile", ModBlocks.PEBBLE_PILE);
     public static final RegistryObject<Item> LEATHER_SIEVE = blockItem("leather_sieve", ModBlocks.LEATHER_SIEVE);
     public static final RegistryObject<Item> IRON_SIEVE = blockItem("iron_sieve", ModBlocks.IRON_SIEVE);
+    public static final RegistryObject<Item> CARCASS = blockItem("carcass", ModBlocks.CARCASS);
     public static final RegistryObject<Item> CAMPFIRE = blockItem("campfire", ModBlocks.CAMPFIRE);
     public static final RegistryObject<Item> STONE_HEARTH = blockItem("stone_hearth", ModBlocks.STONE_HEARTH);
 

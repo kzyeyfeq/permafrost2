@@ -20,6 +20,7 @@ public final class ThawRecipes {
             new Entry(ModItems.FROZEN_SAND_PINCH::get, 1, ModItems.SAND_PINCH::get, 1),
             new Entry(ModItems.FROZEN_FLINT::get, 1, () -> Items.FLINT, 1),
             new Entry(ModItems.FROZEN_COAL::get, 1, () -> Items.COAL, 1),
+            new Entry(ModItems.FROZEN_MEAT::get, 1, ModItems.THAWED_MEAT::get, 1),
             new Entry(ModItems.FROZEN_RAW_IRON::get, 1, () -> Items.RAW_IRON, 1),
             new Entry(ModItems.FROZEN_LOG::get, 1, () -> Items.SPRUCE_LOG, 1)
     );

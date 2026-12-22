@@ -27,6 +27,6 @@ if errorlevel 1 (
     exit /b 1
 )
 echo.
-echo ===== SUCCESS. The mod jar is here: %~dp0build\libs\permafrost-1.19.2-0.6.0.jar =====
+echo ===== SUCCESS. The mod jar is here: %~dp0build\libs\permafrost-1.19.2-0.7.0.jar =====
 explorer "%~dp0build\libs"
 pause

@@ -32,14 +32,17 @@ public class SieveRenderer implements BlockEntityRenderer<SieveBlockEntity> {
 
         if (be.isSifting() && be.getDuration() > 0) {
             float progress = Mth.clamp(((level.getGameTime() - be.getStartTime()) + partialTick) / be.getDuration(), 0.0F, 1.0F);
-            float y = Mth.lerp(progress, 0.80F, 0.14F);
-            float scale = Mth.lerp(progress, 1.7F, 0.45F);
-            poseStack.pushPose();
-            poseStack.translate(0.5D, y, 0.5D);
-            poseStack.mulPose(Vector3f.YP.rotationDegrees(progress * 120.0F));
-            poseStack.scale(scale, scale, scale);
-            this.itemRenderer.renderStatic(snow, ItemTransforms.TransformType.GROUND, light, overlay, poseStack, buffer, seed);
+            if (progress < 0.98F) {
+                // Ком стоит на полотне и "уходит" в него: высота уменьшается, ниже сетки он не рисуется.
+                float height = 2.0F * (1.0F - progress);
+                float width = Mth.lerp(progress, 2.0F, 1.2F);
+                float y = 0.656F - height / 16.0F;
+                poseStack.pushPose();
+                poseStack.translate(0.5D, y, 0.5D);
+                poseStack.scale(width, height, width);
+                this.itemRenderer.renderStatic(snow, ItemTransforms.TransformType.GROUND, light, overlay, poseStack, buffer, seed);
             poseStack.popPose();
+            }
         }
 
         NonNullList<ItemStack> outputs = be.getOutputs();

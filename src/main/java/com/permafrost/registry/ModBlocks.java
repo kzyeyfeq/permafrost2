@@ -1,6 +1,7 @@
 package com.permafrost.registry;
 
 import com.permafrost.Permafrost;
+import com.permafrost.block.CarcassBlock;
 import com.permafrost.block.ConiferSaplingBlock;
 import com.permafrost.block.FirepitBlock;
 import com.permafrost.block.SieveBlock;
@@ -68,6 +69,10 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CONIFER_SAPLING = BLOCKS.register("conifer_sapling",
             () -> new ConiferSaplingBlock(BlockBehaviour.Properties.of(Material.PLANT)
                     .noCollission().randomTicks().instabreak().sound(SoundType.GRASS)));
+
+    public static final RegistryObject<Block> CARCASS = BLOCKS.register("carcass",
+            () -> new CarcassBlock(BlockBehaviour.Properties.of(Material.WOOL)
+                    .strength(1.5F).sound(SoundType.WOOL).noOcclusion()));
 
     private static BlockBehaviour.Properties scatterProps(SoundType sound) {
         return BlockBehaviour.Properties.of(Material.DECORATION)

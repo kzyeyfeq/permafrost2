@@ -55,6 +55,10 @@ public final class PermafrostConfig {
     public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_PINE_CONE;
     public static final ForgeConfigSpec.IntValue SAPLING_GROW_ONE_IN;
     public static final ForgeConfigSpec.IntValue REPAIR_PERCENT;
+    public static final ForgeConfigSpec.DoubleValue FROZEN_MEAT_COLD;
+    public static final ForgeConfigSpec.DoubleValue COOKED_MEAT_WARMTH;
+    public static final ForgeConfigSpec.DoubleValue STRAY_HIT_COLD;
+    public static final ForgeConfigSpec.DoubleValue ZOMBIE_HIT_COLD;
 
     public static final ForgeConfigSpec.IntValue COLD_BELOW;
     public static final ForgeConfigSpec.IntValue HYPOTHERMIA_BELOW;
@@ -199,6 +203,17 @@ public final class PermafrostConfig {
                 .defineInRange("saplingGrowOneIn", 7, 1, 1000);
         REPAIR_PERCENT = b.comment("Сколько процентов максимальной прочности восстанавливает одна единица материала при ремонте")
                 .defineInRange("repairPercentPerMaterial", 34, 1, 100);
+        b.pop();
+
+        b.comment("Еда и мобы").push("mobs");
+        FROZEN_MEAT_COLD = b.comment("Сколько температуры отнимает мёрзлое мясо")
+                .defineInRange("frozenMeatCold", 8.0, 0.0, 100.0);
+        COOKED_MEAT_WARMTH = b.comment("Сколько температуры даёт жареное мясо")
+                .defineInRange("cookedMeatWarmth", 6.0, 0.0, 100.0);
+        STRAY_HIT_COLD = b.comment("Сколько температуры отнимает попадание ледяной стрелы скелета")
+                .defineInRange("strayHitCold", 8.0, 0.0, 100.0);
+        ZOMBIE_HIT_COLD = b.comment("Сколько температуры отнимает удар зомби")
+                .defineInRange("zombieHitCold", 6.0, 0.0, 100.0);
         b.pop();
 
         b.comment("Костёр и каменный очаг").push("fire");
