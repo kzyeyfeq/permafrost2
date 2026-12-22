@@ -25,7 +25,7 @@ public final class ModNetwork {
     public static void syncTo(ServerPlayer player, PlayerWarmth warmth) {
         float v = warmth.get();
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                new WarmthSyncPacket(v, WarmthLogic.stageOf(v).id));
+                new WarmthSyncPacket(v, WarmthLogic.stageOf(v).id, warmth.getRate()));
     }
 
     private ModNetwork() {}

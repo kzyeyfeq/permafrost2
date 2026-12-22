@@ -1,31 +1,56 @@
 package com.permafrost.block;
 
 import com.permafrost.config.PermafrostConfig;
+import com.permafrost.item.FlaskItem;
 import com.permafrost.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * Костёр (тир 1) и каменный очаг (тир 2). За основу взят ванильный CampfireBlock:
  * модель, дым, огонь, урон от огня и розжиг кремнём работают как в ванили.
- * Отличия: горит ограниченное время, топливо только палки и уголь, греет игроков, оттаивает предметы.
+ * Отличия: горит ограниченное время, топливо только палки и уголь, греет игроков, оттаивает предметы,
+ * на огонь можно поставить ведро, растопить в нём лёд и нагреть флягу.
  */
 public class FirepitBlock extends CampfireBlock {
+
+    /** Что стоит над огнём. */
+    public enum BucketState implements StringRepresentable {
+        NONE("none"), EMPTY("empty"), ICE("ice"), WATER("water");
+
+        private final String name;
+
+        BucketState(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+
+    public static final EnumProperty<BucketState> BUCKET = EnumProperty.create("bucket", BucketState.class);
 
     public enum Tier {
         CAMPFIRE, HEARTH;
@@ -70,11 +95,17 @@ public class FirepitBlock extends CampfireBlock {
         return state.getValue(BlockStateProperties.LIT) ? 15 : 0;
     }
 
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(BUCKET);
+    }
+
     /** Поставленный костёр не горит: его нужно разжечь. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = super.getStateForPlacement(context);
-        return state == null ? null : state.setValue(LIT, false);
+        return state == null ? null : state.setValue(LIT, false).setValue(BUCKET, BucketState.NONE);
     }
 
     @Override
@@ -94,38 +125,86 @@ public class FirepitBlock extends CampfireBlock {
         ItemStack held = player.getItemInHand(hand);
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof FirepitBlockEntity fire)) return InteractionResult.PASS;
+        BucketState bucket = state.getValue(BUCKET);
+        boolean client = level.isClientSide;
 
-        if (FuelHelper.isWholeLog(held)) {
-            if (!level.isClientSide) {
-                player.displayClientMessage(Component.translatable("msg.permafrost.no_logs"), true);
+        // ---- ведро над огнём ----
+        if (held.is(Items.BUCKET) && bucket == BucketState.NONE) {
+            if (!client) {
+                setBucket(level, pos, state, BucketState.EMPTY, SoundEvents.ANVIL_PLACE);
+                if (!player.getAbilities().instabuild) held.shrink(1);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (held.is(Items.ICE) && bucket == BucketState.EMPTY) {
+            if (!client) {
+                setBucket(level, pos, state, BucketState.ICE, SoundEvents.GLASS_PLACE);
+                if (!player.getAbilities().instabuild) held.shrink(1);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (held.getItem() instanceof FlaskItem flask) {
+            if (bucket == BucketState.WATER && FlaskItem.getDoses(held) < FlaskItem.MAX_DOSES) {
+                if (!client) {
+                    flask.fill(held, true, level);
+                    setBucket(level, pos, state, BucketState.EMPTY, SoundEvents.BOTTLE_FILL);
+                }
+                return InteractionResult.sidedSuccess(client);
+            }
+            if (state.getValue(LIT) && FlaskItem.getDoses(held) > 0 && !FlaskItem.isHot(held)) {
+                if (!client) {
+                    flask.heat(held, level);
+                    level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.8F, 0.8F);
+                }
+                return InteractionResult.sidedSuccess(client);
+            }
+            return InteractionResult.PASS;
+        }
+        if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && bucket != BucketState.NONE) {
+            if (!client) {
+                ItemStack give;
+                BucketState next;
+                if (bucket == BucketState.WATER) {
+                    give = new ItemStack(Items.WATER_BUCKET);
+                    next = BucketState.NONE;
+                } else if (bucket == BucketState.ICE) {
+                    give = new ItemStack(Items.ICE);
+                    next = BucketState.EMPTY;
+                } else {
+                    give = new ItemStack(Items.BUCKET);
+                    next = BucketState.NONE;
+                }
+                setBucket(level, pos, state, next, SoundEvents.BUCKET_FILL);
+                if (!player.getInventory().add(give)) {
+                    player.drop(give, false);
+                }
+            }
+            return InteractionResult.sidedSuccess(client);
         }
 
+        // ---- топливо: только палки и уголь ----
         int seconds = FuelHelper.burnSeconds(held);
         if (seconds > 0) {
-            if (level.isClientSide) return InteractionResult.SUCCESS;
+            if (client) return InteractionResult.SUCCESS;
             if (fire.addFuel(seconds)) {
                 if (!player.getAbilities().instabuild) held.shrink(1);
                 level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8F, 1.0F);
-            } else {
-                player.displayClientMessage(Component.translatable("msg.permafrost.fuel_full"), true);
             }
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
     }
 
+    private static void setBucket(Level level, BlockPos pos, BlockState state, BucketState value, SoundEvent sound) {
+        level.setBlock(pos, state.setValue(BUCKET, value), 3);
+        level.playSound(null, pos, sound, SoundSource.BLOCKS, 0.8F, 1.0F);
+    }
+
     /** Разжечь костёр (огниво трением). Нужно топливо внутри. */
-    public boolean tryLight(Level level, BlockPos pos, BlockState state, Player player) {
+    public boolean tryLight(Level level, BlockPos pos, BlockState state) {
         if (state.getValue(LIT) || state.getValue(WATERLOGGED)) return false;
         BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof FirepitBlockEntity fire) || !fire.hasFuel()) {
-            if (player != null) {
-                player.displayClientMessage(Component.translatable("msg.permafrost.no_fuel"), true);
-            }
-            return false;
-        }
+        if (!(be instanceof FirepitBlockEntity fire) || !fire.hasFuel()) return false;
         level.setBlock(pos, state.setValue(LIT, true), 3);
         level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
         return true;

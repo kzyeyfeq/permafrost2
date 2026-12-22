@@ -2,6 +2,8 @@ package com.permafrost.registry;
 
 import com.permafrost.Permafrost;
 import com.permafrost.item.FireStarterItem;
+import com.permafrost.item.FlaskItem;
+import com.permafrost.item.SharpenedShardItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -20,6 +22,14 @@ public final class ModItems {
     public static final RegistryObject<Item> FROZEN_COAL = simple("frozen_coal");
     public static final RegistryObject<Item> FROZEN_RAW_IRON = simple("frozen_raw_iron");
     public static final RegistryObject<Item> FROZEN_STICK = simple("frozen_stick");
+    public static final RegistryObject<Item> DIRT_CLOD = simple("dirt_clod");
+    public static final RegistryObject<Item> ICE_SHARD = simple("ice_shard");
+    public static final RegistryObject<Item> SHARPENED_SHARD = ITEMS.register("sharpened_shard",
+            () -> new SharpenedShardItem(new Item.Properties().tab(ModTabs.MAIN)));
+    public static final RegistryObject<Item> FLASK = ITEMS.register("flask",
+            () -> new FlaskItem(new Item.Properties().tab(ModTabs.MAIN).stacksTo(1), false));
+    public static final RegistryObject<Item> THERMOS = ITEMS.register("thermos",
+            () -> new FlaskItem(new Item.Properties().tab(ModTabs.MAIN).stacksTo(1), true));
     public static final RegistryObject<Item> FIRE_STARTER = ITEMS.register("fire_starter",
             () -> new FireStarterItem(new Item.Properties().tab(ModTabs.MAIN).durability(8)));
 
@@ -31,7 +41,6 @@ public final class ModItems {
     public static final RegistryObject<Item> FROZEN_LOG = blockItem("frozen_log", ModBlocks.FROZEN_LOG);
     public static final RegistryObject<Item> STICK_PILE = blockItem("stick_pile", ModBlocks.STICK_PILE);
     public static final RegistryObject<Item> PEBBLE_PILE = blockItem("pebble_pile", ModBlocks.PEBBLE_PILE);
-    public static final RegistryObject<Item> COAL_SCRAP = blockItem("coal_scrap", ModBlocks.COAL_SCRAP);
     public static final RegistryObject<Item> CAMPFIRE = blockItem("campfire", ModBlocks.CAMPFIRE);
     public static final RegistryObject<Item> STONE_HEARTH = blockItem("stone_hearth", ModBlocks.STONE_HEARTH);
 

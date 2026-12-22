@@ -6,6 +6,14 @@ DATA = os.path.join(HERE, 'data')
 ROOT = os.path.normpath(os.path.join(HERE, '..', 'src', 'main', 'resources'))
 MOD = 'permafrost'
 
+import shutil
+for _d in ('assets', 'data', 'META-INF'):
+    shutil.rmtree(os.path.join(ROOT, _d), ignore_errors=True)
+try:
+    os.remove(os.path.join(ROOT, 'pack.mcmeta'))
+except OSError:
+    pass
+
 def w(path, data, raw=False):
     full = os.path.join(ROOT, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)
@@ -110,7 +118,6 @@ def coal(img, r):
 
 decal(sticks, 31).save(tex_path('block', 'stick_pile'))
 decal(pebbles, 32).save(tex_path('block', 'pebble_pile'))
-decal(coal, 33).save(tex_path('block', 'coal_scrap'))
 
 # items (round-ish blobs on transparent)
 def item_blob(color, seed, ice=0.0, shape='lump'):
@@ -142,6 +149,77 @@ item_blob(DIRT, 42, 0.22).save(tex_path('item', 'frozen_clod'))
 item_blob((126, 132, 142), 43, 0.25, 'cluster').save(tex_path('item', 'frozen_pebbles'))
 item_blob((38, 38, 44), 44, 0.22).save(tex_path('item', 'frozen_coal'))
 item_blob((176, 128, 96), 45, 0.22).save(tex_path('item', 'frozen_raw_iron'))
+
+# ---- текстуры пользователя (полоса 288x16, 18 плиток по 16 px) перекрывают сгенерированные
+strip = Image.open(os.path.join(DATA, 'textures_strip.png')).convert('RGBA')
+def tile(i):
+    return strip.crop((i * 16, 0, i * 16 + 16, 16))
+for idx, (kind, name) in {0: ('block', 'frozen_log'), 1: ('block', 'frozen_log_top'), 2: ('block', 'frozen_dirt'),
+                          3: ('block', 'frozen_stone'), 4: ('block', 'frozen_coal_ore'), 5: ('block', 'frozen_iron_ore'),
+                          6: ('block', 'pebble_pile'), 7: ('block', 'stick_pile'), 8: ('item', 'sharpened_shard'),
+                          9: ('item', 'campfire'), 10: ('item', 'dirt_clod'), 11: ('item', 'frozen_clod'),
+                          12: ('item', 'pebble'), 13: ('item', 'frozen_pebbles'), 14: ('item', 'stone_hearth'),
+                          16: ('item', 'frozen_coal'), 17: ('item', 'frozen_raw_iron')}.items():
+    tile(idx).save(tex_path(kind, name))
+
+# ---- новые предметы
+def poly_item(points_fill, outline):
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    for (x, y) in points_fill: img.putpixel((x, y), outline)
+    return img
+
+ice = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+for y in range(2, 14):
+    half = max(0, 5 - abs(y - 8) // 1) if y < 9 else max(0, 5 - (y - 8))
+    half = 5 - abs(y - 8)
+    for x in range(8 - half // 2 - 1, 8 + half // 2 + 2):
+        shade = 235 - (x - 5) * 6 - (y - 2) * 4
+        ice.putpixel((x, y), (max(150, shade - 30), max(190, shade - 8), 250, 255))
+for (x, y) in [(7, 3), (8, 4), (7, 5)]: ice.putpixel((x, y), (245, 252, 255, 255))
+ice.save(tex_path('item', 'ice_shard'))
+
+flask = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+for y in range(5, 14):
+    for x in range(4, 12):
+        edge = x in (4, 11) or y in (5, 13)
+        flask.putpixel((x, y), (92, 62, 38, 255) if edge else (140, 98, 62, 255))
+for x in range(6, 10):
+    for y in (2, 3, 4): flask.putpixel((x, y), (170, 130, 85, 255))
+flask.putpixel((8, 1), (120, 90, 60, 255))
+for x in range(5, 11): flask.putpixel((x, 8), (70, 120, 200, 255))
+flask.save(tex_path('item', 'flask'))
+
+thermos = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+for y in range(3, 15):
+    for x in range(5, 11):
+        edge = x in (5, 10) or y in (3, 14)
+        thermos.putpixel((x, y), (80, 84, 92, 255) if edge else (150, 156, 168, 255))
+for x in range(5, 11):
+    for y in (1, 2): thermos.putpixel((x, y), (190, 50, 40, 255))
+for y in range(5, 13): thermos.putpixel((7, y), (200, 208, 220, 255))
+thermos.save(tex_path('item', 'thermos'))
+
+# ---- иконки эффектов-индикаторов (18x18): термометр, синий (тепло уходит) и красный (тепло копится)
+def effect_icon(fluid, flake):
+    img = Image.new('RGBA', (18, 18), (0, 0, 0, 0))
+    dark = (30, 34, 44, 255); glass = (205, 215, 230, 255)
+    for y in range(2, 12):
+        for x in range(7, 11):
+            img.putpixel((x, y), dark if x in (7, 10) else glass)
+    for y in range(11, 16):
+        for x in range(5, 13):
+            if (x - 8.5) ** 2 + (y - 13) ** 2 <= 9:
+                img.putpixel((x, y), dark)
+    for y in range(11, 16):
+        for x in range(6, 12):
+            if (x - 8.5) ** 2 + (y - 13) ** 2 <= 4:
+                img.putpixel((x, y), fluid)
+    for y in range(6, 12):
+        for x in (8, 9): img.putpixel((x, y), fluid)
+    for (x, y) in flake: img.putpixel((x, y), (235, 248, 255, 255) if fluid[2] > 200 else (255, 220, 120, 255))
+    return img
+effect_icon((70, 140, 255, 255), [(3, 4), (2, 4), (4, 4), (3, 3), (3, 5), (14, 5), (13, 5), (15, 5), (14, 4), (14, 6)]).save(tex_path('mob_effect', 'heat_loss'))
+effect_icon((235, 60, 45, 255), [(14, 5), (14, 4), (14, 6), (13, 5), (15, 5), (3, 6), (3, 5), (3, 7)]).save(tex_path('mob_effect', 'heat_gain'))
 
 # GUI: шкала температуры из спрайта пользователя (81x39): 0..8 цветная полоса, 10..18 пустая
 src = Image.open(os.path.join(DATA, 'warmth_bar.png')).convert('RGBA')
@@ -184,7 +262,7 @@ w(f'assets/{MOD}/models/block/frozen_log_model.json', {"parent": "minecraft:bloc
     "textures": {"end": f"{MOD}:block/frozen_log_top", "side": f"{MOD}:block/frozen_log"}})
 w(f'assets/{MOD}/models/item/frozen_log.json', {"parent": f"{MOD}:block/frozen_log_model"})
 
-for n in ['stick_pile', 'pebble_pile', 'coal_scrap']:
+for n in ['stick_pile', 'pebble_pile']:
     w(f'assets/{MOD}/blockstates/{n}.json', {"variants": {"": {"model": f"{MOD}:block/{n}_model"}}})
     w(f'assets/{MOD}/models/block/{n}_model.json', {
         "textures": {"all": f"{MOD}:block/{n}", "particle": f"{MOD}:block/{n}"},
@@ -196,27 +274,75 @@ for n in ['stick_pile', 'pebble_pile', 'coal_scrap']:
 for n in ['pebble', 'frozen_clod', 'frozen_pebbles', 'frozen_coal', 'frozen_raw_iron']:
     w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{n}"}})
 
-# костёр: ванильные модели; очаг: старые модели прототипа
-variants = {}
-for facing, y in (('east', 270), ('north', 180), ('south', 0), ('west', 90)):
-    for lit, model in (('false', 'campfire_off'), ('true', 'campfire')):
-        v = {"model": f"minecraft:block/{model}"}
-        if y: v["y"] = y
-        variants[f"facing={facing},lit={lit}"] = v
-w(f'assets/{MOD}/blockstates/campfire.json', {"variants": variants})
-w(f'assets/{MOD}/models/item/campfire.json', {"parent": "minecraft:item/generated", "textures": {"layer0": "minecraft:item/campfire"}})
+# костёр: ванильные модели + ведро над огнём; очаг: ванильный костёр на камнях (камни снизу, брёвна сверху)
+def bucket_model(content_tex):
+    elements = [
+        {"from": [5, 5, 5], "to": [11, 11, 11], "faces": {
+            "north": {"uv": [0, 0, 16, 16], "texture": "#metal"}, "south": {"uv": [0, 0, 16, 16], "texture": "#metal"},
+            "east": {"uv": [0, 0, 16, 16], "texture": "#metal"}, "west": {"uv": [0, 0, 16, 16], "texture": "#metal"},
+            "up": {"uv": [0, 0, 16, 16], "texture": "#metal"}, "down": {"uv": [0, 0, 16, 16], "texture": "#metal"}}},
+        {"from": [5.5, 10.9, 5.5], "to": [10.5, 11.05, 10.5], "faces": {
+            "up": {"uv": [0, 0, 16, 16], "texture": "#content"}}}]
+    return {"textures": {"metal": "minecraft:block/iron_block", "content": content_tex, "particle": "minecraft:block/iron_block"},
+            "elements": elements}
+w(f'assets/{MOD}/models/block/bucket_empty_model.json', bucket_model("minecraft:block/black_concrete"))
+w(f'assets/{MOD}/models/block/bucket_ice_model.json', bucket_model("minecraft:block/ice"))
+w(f'assets/{MOD}/models/block/bucket_water_model.json', bucket_model("minecraft:block/light_blue_concrete"))
 
-import shutil
-OLD = DATA
-for src_name, dst_name in (('hearth_unlit', 'stone_hearth_unlit_model'), ('hearth_lit', 'stone_hearth_lit_model')):
-    d = json.load(open(f'{OLD}/{src_name}.json'))
-    w(f'assets/{MOD}/models/block/{dst_name}.json', d)
-w(f'assets/{MOD}/blockstates/stone_hearth.json', {"variants": {
-    "lit=false": {"model": f"{MOD}:block/stone_hearth_unlit_model"},
-    "lit=true": {"model": f"{MOD}:block/stone_hearth_lit_model"}}})
-w(f'assets/{MOD}/models/item/stone_hearth.json', {"parent": f"{MOD}:block/stone_hearth_unlit_model"})
+def bucket_parts():
+    return [{"when": {"bucket": "empty"}, "apply": {"model": f"{MOD}:block/bucket_empty_model"}},
+            {"when": {"bucket": "ice"}, "apply": {"model": f"{MOD}:block/bucket_ice_model"}},
+            {"when": {"bucket": "water"}, "apply": {"model": f"{MOD}:block/bucket_water_model"}}]
 
-for n in ['frozen_stick', 'fire_starter']:
+def fire_parts(model_off, model_on):
+    parts = []
+    for facing, y in (('east', 270), ('north', 180), ('south', 0), ('west', 90)):
+        for lit, model in (('false', model_off), ('true', model_on)):
+            apply = {"model": model}
+            if y: apply["y"] = y
+            parts.append({"when": {"facing": facing, "lit": lit}, "apply": apply})
+    return parts + bucket_parts()
+
+w(f'assets/{MOD}/blockstates/campfire.json', {"multipart": fire_parts("minecraft:block/campfire_off", "minecraft:block/campfire")})
+
+# каменный очаг: 7 камней по кругу (высота 3), ванильные брёвна и огонь приподняты на 3
+RAISE = 3
+STONES = [[0, 0, 0, 6, 3, 5], [6, 0, 0, 16, 3, 3], [12, 0, 3, 16, 3, 9], [11, 0, 9, 16, 3, 16],
+          [5, 0, 13, 11, 3, 16], [0, 0, 10, 6, 3, 16], [0, 0, 5, 3, 3, 10]]
+def stone_elements():
+    out = []
+    for x1, y1, z1, x2, y2, z2 in STONES:
+        out.append({"from": [x1, y1, z1], "to": [x2, y2, z2], "faces": {
+            f: {"texture": "#stone"} for f in ("north", "south", "east", "west", "up", "down")}})
+    return out
+def raised(elements):
+    res = []
+    for e in elements:
+        e = copy.deepcopy(e)
+        is_fire = any(f.get('texture') == '#fire' for f in e['faces'].values())
+        e['from'][1] += RAISE
+        e['to'][1] = min(16, e['to'][1] + RAISE)
+        if 'rotation' in e and 'origin' in e['rotation']:
+            e['rotation']['origin'][1] += RAISE
+        res.append(e)
+    return res
+off_v = json.load(open(os.path.join(DATA, 'vanilla_campfire_off.json')))
+tpl_v = json.load(open(os.path.join(DATA, 'vanilla_template_campfire.json')))
+off_tex = dict(off_v['textures']); off_tex['stone'] = 'minecraft:block/cobblestone'
+w(f'assets/{MOD}/models/block/stone_hearth_unlit_model.json',
+  {"parent": "minecraft:block/block", "textures": off_tex, "elements": stone_elements() + raised(off_v['elements'])})
+on_tex = {"particle": "minecraft:block/campfire_log_lit", "log": "minecraft:block/campfire_log",
+          "lit_log": "minecraft:block/campfire_log_lit", "fire": "minecraft:block/campfire_fire",
+          "stone": "minecraft:block/cobblestone"}
+w(f'assets/{MOD}/models/block/stone_hearth_lit_model.json',
+  {"parent": "minecraft:block/block", "textures": on_tex, "elements": stone_elements() + raised(tpl_v['elements'])})
+w(f'assets/{MOD}/blockstates/stone_hearth.json', {"multipart": fire_parts(
+    f"{MOD}:block/stone_hearth_unlit_model", f"{MOD}:block/stone_hearth_lit_model")})
+
+for n in ['campfire', 'stone_hearth']:
+    w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{n}"}})
+
+for n in ['frozen_stick', 'fire_starter', 'dirt_clod', 'ice_shard', 'sharpened_shard', 'flask', 'thermos']:
     w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{n}"}})
 
 # ---------------------------------------------------------------- loot tables
@@ -246,7 +372,10 @@ block_loot('stick_pile', [pool(f'{MOD}:frozen_stick', (1, 2))])
 block_loot('pebble_pile', [pool(f'{MOD}:frozen_pebbles', (1, 1))])
 block_loot('campfire', [pool(f'{MOD}:campfire')])
 block_loot('stone_hearth', [pool(f'{MOD}:stone_hearth')])
-block_loot('coal_scrap', [pool('minecraft:coal', (1, 1))])
+
+# снег: 50% снежок 1-2 (и руками), 1% осколок льда
+w('data/minecraft/loot_tables/blocks/snow_block.json', {"type": "minecraft:block", "pools": [
+    pool('minecraft:snowball', (1, 2), 0.5), pool(f'{MOD}:ice_shard', None, 0.01)]})
 
 # ---------------------------------------------------------------- tags
 def tag(path, values):
@@ -256,6 +385,8 @@ tag('data/minecraft/tags/blocks/mineable/shovel.json', [f'{MOD}:frozen_dirt'])
 tag('data/minecraft/tags/blocks/mineable/pickaxe.json', [f'{MOD}:frozen_stone', f'{MOD}:frozen_coal_ore', f'{MOD}:frozen_iron_ore', f'{MOD}:stone_hearth'])
 tag('data/minecraft/tags/blocks/mineable/axe.json', [f'{MOD}:frozen_log', f'{MOD}:campfire'])
 tag('data/minecraft/tags/blocks/campfires.json', [f'{MOD}:campfire', f'{MOD}:stone_hearth'])
+tag(f'data/{MOD}/tags/blocks/mineable/sharpened_shard.json',
+    ['minecraft:snow_block', 'minecraft:snow', 'minecraft:ice', f'{MOD}:frozen_log', f'{MOD}:campfire', '#minecraft:logs', '#minecraft:planks'])
 tag(f'data/{MOD}/tags/items/campfire_sticks.json', ['minecraft:stick', f'{MOD}:frozen_stick'])
 tag('data/minecraft/tags/blocks/needs_stone_tool.json', [f'{MOD}:frozen_stone', f'{MOD}:frozen_iron_ore'])
 tag('data/minecraft/tags/blocks/overworld_carver_replaceables.json',
@@ -275,6 +406,17 @@ recipe('craft_fire_starter', {"type": "minecraft:crafting_shapeless", "ingredien
 recipe('craft_stone_hearth', {"type": "minecraft:crafting_shaped", "pattern": ["PPP", "PCP", "PPP"],
                               "key": {"P": {"item": f"{MOD}:pebble"}, "C": {"item": f"{MOD}:campfire"}},
                               "result": {"item": f"{MOD}:stone_hearth"}})
+recipe('craft_ice_block', {"type": "minecraft:crafting_shaped", "pattern": ["SS", "SS"],
+                           "key": {"S": {"item": f"{MOD}:ice_shard"}}, "result": {"item": "minecraft:ice"}})
+recipe('craft_sharpened_shard', {"type": "minecraft:crafting_shapeless", "ingredients": [{"item": f"{MOD}:ice_shard"}],
+                                 "result": {"item": f"{MOD}:sharpened_shard"}})
+recipe('craft_dirt_block', {"type": "minecraft:crafting_shaped", "pattern": ["CC", "CC"],
+                            "key": {"C": {"item": f"{MOD}:dirt_clod"}}, "result": {"item": "minecraft:dirt"}})
+recipe('craft_flask', {"type": "minecraft:crafting_shaped", "pattern": ["L L", " L "],
+                       "key": {"L": {"item": "minecraft:leather"}}, "result": {"item": f"{MOD}:flask"}})
+recipe('craft_thermos', {"type": "minecraft:crafting_shaped", "pattern": [" I ", "IFI", " I "],
+                         "key": {"I": {"item": "minecraft:iron_ingot"}, "F": {"item": f"{MOD}:flask"}},
+                         "result": {"item": f"{MOD}:thermos"}})
 recipe('craft_sticks_from_log', {"type": "minecraft:crafting_shapeless", "ingredients": [{"tag": "minecraft:logs"}],
                                  "result": {"item": "minecraft:stick", "count": 4}})
 
@@ -339,10 +481,8 @@ def patch(block_name, tries):
         "placement": [{"type": "minecraft:block_predicate_filter", "predicate": on_snow}]}}
 cfg('stick_patch', 'minecraft:random_patch', patch('stick_pile', 12))
 cfg('pebble_patch', 'minecraft:random_patch', patch('pebble_pile', 12))
-cfg('coal_scrap_patch', 'minecraft:random_patch', patch('coal_scrap', 10))
 placed('stick_patch', 'stick_patch', [IN_SQ, SURF, BIOME])
 placed('pebble_patch', 'pebble_patch', [IN_SQ, SURF, BIOME])
-placed('coal_scrap_patch', 'coal_scrap_patch', [rarity(4), IN_SQ, SURF, BIOME])
 
 cfg('dead_stump', 'minecraft:block_column', {
     "direction": "up", "prioritize_tip": False,
@@ -368,7 +508,7 @@ stray = {"type": "minecraft:stray", "weight": 80, "minCount": 1, "maxCount": 2}
 zombie = {"type": "minecraft:zombie", "weight": 40, "minCount": 1, "maxCount": 2}
 
 CORE = [f'{MOD}:ore_frozen_coal', f'{MOD}:ore_frozen_iron', f'{MOD}:ice_vein']
-SCATTER = [f'{MOD}:stick_patch', f'{MOD}:pebble_patch', f'{MOD}:coal_scrap_patch', f'{MOD}:dead_stump']
+SCATTER = [f'{MOD}:stick_patch', f'{MOD}:pebble_patch', f'{MOD}:dead_stump']
 
 def features(step4=None, step2=None, scatter=True):
     f = [[] for _ in range(11)]
@@ -419,15 +559,16 @@ en = {
  "block.permafrost.frozen_dirt": "Frozen Dirt", "block.permafrost.frozen_stone": "Frozen Stone",
  "block.permafrost.frozen_coal_ore": "Frozen Coal Ore", "block.permafrost.frozen_iron_ore": "Frozen Iron Ore",
  "block.permafrost.frozen_log": "Frozen Log", "block.permafrost.stick_pile": "Sticks",
- "block.permafrost.pebble_pile": "Pebbles", "block.permafrost.coal_scrap": "Coal Scraps",
+ "block.permafrost.pebble_pile": "Pebbles",
  "item.permafrost.pebble": "Pebble", "item.permafrost.frozen_clod": "Frozen Clod",
  "item.permafrost.frozen_pebbles": "Frozen Pebble", "item.permafrost.frozen_coal": "Frozen Coal",
  "item.permafrost.frozen_raw_iron": "Frozen Raw Iron",
  "item.permafrost.frozen_stick": "Frozen Stick", "item.permafrost.fire_starter": "Friction Fire Starter",
  "block.permafrost.campfire": "Campfire", "block.permafrost.stone_hearth": "Stone Hearth",
- "msg.permafrost.no_logs": "A whole log will not burn. Turn it into sticks first.",
- "msg.permafrost.fuel_full": "The fire is stocked to the brim.",
- "msg.permafrost.no_fuel": "Add sticks or coal first."}
+ "item.permafrost.dirt_clod": "Clod of Dirt", "item.permafrost.ice_shard": "Ice Shard",
+ "item.permafrost.sharpened_shard": "Sharpened Shard", "item.permafrost.flask": "Flask", "item.permafrost.thermos": "Thermos",
+ "effect.permafrost.heat_loss": "Losing Heat", "effect.permafrost.heat_gain": "Gaining Heat",
+ "effect.permafrost.per_second": "/s"}
 ru = {
  "itemGroup.permafrost": "Вечная мерзлота",
  "generator.permafrost.permafrost": "Вечная мерзлота",
@@ -436,15 +577,16 @@ ru = {
  "block.permafrost.frozen_dirt": "Мёрзлая земля", "block.permafrost.frozen_stone": "Мёрзлый камень",
  "block.permafrost.frozen_coal_ore": "Мёрзлая угольная руда", "block.permafrost.frozen_iron_ore": "Мёрзлая железная руда",
  "block.permafrost.frozen_log": "Мёрзлое бревно", "block.permafrost.stick_pile": "Мёрзлые палки",
- "block.permafrost.pebble_pile": "Камушки", "block.permafrost.coal_scrap": "Крошки угля",
+ "block.permafrost.pebble_pile": "Камушки",
  "item.permafrost.pebble": "Камушек", "item.permafrost.frozen_clod": "Мёрзлый ком",
  "item.permafrost.frozen_pebbles": "Мёрзлый камушек", "item.permafrost.frozen_coal": "Мёрзлый уголь",
  "item.permafrost.frozen_raw_iron": "Мёрзлое сырое железо",
  "item.permafrost.frozen_stick": "Мёрзлая палка", "item.permafrost.fire_starter": "Огниво трением",
  "block.permafrost.campfire": "Костёр", "block.permafrost.stone_hearth": "Каменный очаг",
- "msg.permafrost.no_logs": "Целое бревно не горит. Сначала сделай из него палки.",
- "msg.permafrost.fuel_full": "Костёр уже полон топлива.",
- "msg.permafrost.no_fuel": "Сначала подбрось палки или уголь."}
+ "item.permafrost.dirt_clod": "Ком земли", "item.permafrost.ice_shard": "Осколок льда",
+ "item.permafrost.sharpened_shard": "Заострённый осколок", "item.permafrost.flask": "Фляга", "item.permafrost.thermos": "Термос",
+ "effect.permafrost.heat_loss": "Потеря тепла", "effect.permafrost.heat_gain": "Согревание",
+ "effect.permafrost.per_second": "/с"}
 w(f'assets/{MOD}/lang/en_us.json', en)
 w(f'assets/{MOD}/lang/ru_ru.json', ru)
 
@@ -456,7 +598,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="permafrost"
-version="0.3.0"
+version="0.4.0"
 displayName="Вечная мерзлота"
 description=\'\'\'
 Мир целиком покрыт вечной мерзлотой. Согревайся, добывай воду и еду, дойди до Йети.

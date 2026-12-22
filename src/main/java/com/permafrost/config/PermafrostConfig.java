@@ -31,6 +31,11 @@ public final class PermafrostConfig {
     public static final ForgeConfigSpec.DoubleValue WET_LOSS;
     public static final ForgeConfigSpec.DoubleValue HAND_DIG_COST;
     public static final ForgeConfigSpec.DoubleValue TOOL_DIG_COST;
+    public static final ForgeConfigSpec.IntValue BUCKET_MELT_SECONDS;
+    public static final ForgeConfigSpec.IntValue FLASK_HOT_SECONDS;
+    public static final ForgeConfigSpec.IntValue THERMOS_HOT_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue HOT_DRINK_WARMTH;
+    public static final ForgeConfigSpec.DoubleValue COLD_DRINK_PENALTY;
 
     public static final ForgeConfigSpec.IntValue COLD_BELOW;
     public static final ForgeConfigSpec.IntValue HYPOTHERMIA_BELOW;
@@ -110,9 +115,9 @@ public final class PermafrostConfig {
         WET_LOSS = b.comment("Дополнительная потеря в секунду в мокрой одежде")
                 .defineInRange("wetLossPerSecond", 0.4, 0.0, 50.0);
         HAND_DIG_COST = b.comment("Потеря температуры в секунду при копании снега руками")
-                .defineInRange("handDigCostPerSecond", 1.0, 0.0, 50.0);
-        TOOL_DIG_COST = b.comment("Потеря температуры в секунду при копании снега лопатой")
-                .defineInRange("toolDigCostPerSecond", 0.3, 0.0, 50.0);
+                .defineInRange("snowDigHandCostPerSecond", 3.0, 0.0, 50.0);
+        TOOL_DIG_COST = b.comment("Потеря температуры в секунду при копании снега лопатой или инструментом")
+                .defineInRange("snowDigToolCostPerSecond", 1.2, 0.0, 50.0);
 
         COLD_BELOW = b.comment("Ниже этого значения стадия 'Холодно'")
                 .defineInRange("coldBelow", 60, 1, 100);
@@ -136,6 +141,16 @@ public final class PermafrostConfig {
                 .defineInRange("miningSpeedHypothermia", 0.6, 0.05, 1.0);
         MINING_MULT_FROSTBITE = b.comment("Множитель скорости добычи на стадии 'Обморожение'")
                 .defineInRange("miningSpeedFrostbite", 0.5, 0.05, 1.0);
+        BUCKET_MELT_SECONDS = b.comment("Сколько секунд на горящем костре тает лёд в ведре")
+                .defineInRange("bucketMeltSeconds", 20, 1, 3600);
+        FLASK_HOT_SECONDS = b.comment("Сколько секунд фляга остаётся горячей после нагрева")
+                .defineInRange("flaskHotSeconds", 180, 1, 100000);
+        THERMOS_HOT_SECONDS = b.comment("Сколько секунд термос остаётся горячим")
+                .defineInRange("thermosHotSeconds", 900, 1, 100000);
+        HOT_DRINK_WARMTH = b.comment("Сколько температуры даёт один глоток горячей воды")
+                .defineInRange("hotDrinkWarmth", 12.0, 0.0, 100.0);
+        COLD_DRINK_PENALTY = b.comment("Сколько температуры отнимает один глоток холодной воды")
+                .defineInRange("coldDrinkPenalty", 2.0, 0.0, 100.0);
         b.pop();
 
         b.comment("Костёр и каменный очаг").push("fire");

@@ -94,7 +94,7 @@ public class WarmthEvents {
                         ? PermafrostConfig.TOOL_DIG_COST.get()
                         : PermafrostConfig.HAND_DIG_COST.get();
                 float perTick = (float) (perSecond / 20.0D);
-                player.getCapability(WarmthProvider.WARMTH).ifPresent(w -> w.add(-perTick));
+                player.getCapability(WarmthProvider.WARMTH).ifPresent(w -> w.addLoss(perTick));
             }
         }
     }

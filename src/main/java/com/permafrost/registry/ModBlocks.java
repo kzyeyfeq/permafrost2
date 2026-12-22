@@ -43,9 +43,6 @@ public final class ModBlocks {
     public static final RegistryObject<Block> PEBBLE_PILE = BLOCKS.register("pebble_pile",
             () -> new ScatterBlock(scatterProps(SoundType.GRAVEL)));
 
-    public static final RegistryObject<Block> COAL_SCRAP = BLOCKS.register("coal_scrap",
-            () -> new ScatterBlock(scatterProps(SoundType.STONE)));
-
     public static final RegistryObject<Block> CAMPFIRE = BLOCKS.register("campfire",
             () -> new FirepitBlock(FirepitBlock.Tier.CAMPFIRE,
                     BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.PODZOL)

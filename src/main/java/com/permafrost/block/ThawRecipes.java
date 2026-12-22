@@ -15,7 +15,7 @@ public final class ThawRecipes {
 
     private static final List<Entry> ENTRIES = List.of(
             new Entry(ModItems.FROZEN_STICK::get, 1, () -> Items.STICK, 1),
-            new Entry(ModItems.FROZEN_CLOD::get, 4, () -> Items.DIRT, 1),
+            new Entry(ModItems.FROZEN_CLOD::get, 1, ModItems.DIRT_CLOD::get, 1),
             new Entry(ModItems.FROZEN_PEBBLES::get, 1, ModItems.PEBBLE::get, 1),
             new Entry(ModItems.FROZEN_COAL::get, 1, () -> Items.COAL, 1),
             new Entry(ModItems.FROZEN_RAW_IRON::get, 1, () -> Items.RAW_IRON, 1),

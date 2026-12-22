@@ -73,7 +73,7 @@ public class FireStarterItem extends Item {
             if (hit.getType() == HitResult.Type.BLOCK) {
                 BlockPos pos = hit.getBlockPos();
                 BlockState state = level.getBlockState(pos);
-                if (state.getBlock() instanceof FirepitBlock firepit && firepit.tryLight(level, pos, state, player)) {
+                if (state.getBlock() instanceof FirepitBlock firepit && firepit.tryLight(level, pos, state)) {
                     stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(p.getUsedItemHand()));
                 }
             }

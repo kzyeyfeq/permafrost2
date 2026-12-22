@@ -1,10 +1,12 @@
 package com.permafrost.warmth;
 
 import com.permafrost.config.PermafrostConfig;
+import com.permafrost.registry.ModEffects;
 import com.permafrost.world.WorldUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
@@ -35,6 +37,7 @@ public final class WarmthLogic {
             w.set(PlayerWarmth.MAX);
             w.setDamageTimer(0);
             w.setWetSeconds(0);
+            idle(sp, w);
             return;
         }
         if (!sp.isAlive()) return;
@@ -46,6 +49,7 @@ public final class WarmthLogic {
             w.add(2.0F);
             w.setWetSeconds(0);
             w.setDamageTimer(0);
+            idle(sp, w);
             return;
         }
 
@@ -79,22 +83,47 @@ public final class WarmthLogic {
             w.setWetSeconds(w.getWetSeconds() - 1);
         }
 
-        // Этап 3 добавит тепло от костра, этап 7 утепление одеждой.
-        double gain = heatGain(sp);
-        double insulation = insulation(sp);
+        // Этап 7 добавит утепление одеждой (сейчас множитель 1.0).
+        float baseLoss = (float) (loss * insulation(sp));
+        w.add(-baseLoss);
 
-        w.add((float) (gain - loss * insulation));
+        // Итог за секунду: тепло от костров минус потери (в том числе копание снега).
+        float rate = w.takeHeat() - baseLoss - w.takeLoss();
+        w.setRate(rate);
+        showRate(sp, rate);
         applyStageEffects(sp, w);
-    }
-
-    /** Тепло от источников рядом, в единицах в секунду. Пока источников нет (этап 3). */
-    public static double heatGain(ServerPlayer sp) {
-        return 0.0D;
     }
 
     /** Множитель потери: 1.0 без одежды, меньше с тёплой одеждой (этап 7). */
     public static double insulation(ServerPlayer sp) {
         return 1.0D;
+    }
+
+    private static void idle(ServerPlayer sp, PlayerWarmth w) {
+        w.takeHeat();
+        w.takeLoss();
+        w.setRate(0.0F);
+        sp.removeEffect(ModEffects.HEAT_LOSS.get());
+        sp.removeEffect(ModEffects.HEAT_GAIN.get());
+    }
+
+    /** Эффект-индикатор в инвентаре: синий, если тепло уходит, красный, если копится. */
+    private static void showRate(ServerPlayer sp, float rate) {
+        MobEffect on;
+        MobEffect off;
+        if (rate > 0.005F) {
+            on = ModEffects.HEAT_GAIN.get();
+            off = ModEffects.HEAT_LOSS.get();
+        } else if (rate < -0.005F) {
+            on = ModEffects.HEAT_LOSS.get();
+            off = ModEffects.HEAT_GAIN.get();
+        } else {
+            sp.removeEffect(ModEffects.HEAT_LOSS.get());
+            sp.removeEffect(ModEffects.HEAT_GAIN.get());
+            return;
+        }
+        sp.removeEffect(off);
+        sp.addEffect(new MobEffectInstance(on, 60, 0, false, false, true));
     }
 
     private static void applyStageEffects(ServerPlayer sp, PlayerWarmth w) {

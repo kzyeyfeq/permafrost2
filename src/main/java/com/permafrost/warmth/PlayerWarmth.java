@@ -10,6 +10,9 @@ public class PlayerWarmth {
     private float value = MAX;
     private int wetSeconds;
     private int damageTimer;
+    private float heatAccum;   // тепло от источников за последнюю секунду (не сохраняется)
+    private float lossAccum;   // дополнительные потери за последнюю секунду (не сохраняется)
+    private float rate;        // итоговое изменение в секунду для индикатора
 
     public float get() {
         return value;
@@ -21,6 +24,38 @@ public class PlayerWarmth {
 
     public void add(float delta) {
         set(value + delta);
+    }
+
+    /** Тепло от костра и т.п.: прибавляет температуру и попадает в индикатор. */
+    public void addHeat(float h) {
+        heatAccum += h;
+        add(h);
+    }
+
+    /** Дополнительная потеря (например, копание снега): отнимает температуру и попадает в индикатор. */
+    public void addLoss(float l) {
+        lossAccum += l;
+        add(-l);
+    }
+
+    public float takeHeat() {
+        float v = heatAccum;
+        heatAccum = 0.0F;
+        return v;
+    }
+
+    public float takeLoss() {
+        float v = lossAccum;
+        lossAccum = 0.0F;
+        return v;
+    }
+
+    public float getRate() {
+        return rate;
+    }
+
+    public void setRate(float r) {
+        this.rate = r;
     }
 
     public int getWetSeconds() {

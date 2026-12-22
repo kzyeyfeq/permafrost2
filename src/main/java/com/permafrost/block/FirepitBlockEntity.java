@@ -23,6 +23,7 @@ public class FirepitBlockEntity extends BlockEntity {
     private static final String THAW_TAG = "permafrost_thaw";
 
     private int burnTicks;
+    private int meltSeconds;
     private int secondTimer;
 
     public FirepitBlockEntity(BlockPos pos, BlockState state) {
@@ -52,12 +53,14 @@ public class FirepitBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putInt("Burn", burnTicks);
+        tag.putInt("Melt", meltSeconds);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
         burnTicks = tag.getInt("Burn");
+        meltSeconds = tag.getInt("Melt");
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, FirepitBlockEntity be) {
@@ -82,6 +85,7 @@ public class FirepitBlockEntity extends BlockEntity {
             extinguish(level, pos, state, true);
             return;
         }
+        be.meltIce(level, pos, state);
         be.warmPlayers(level, pos, tier, exposed);
         be.thawItems(level, pos);
     }
@@ -97,6 +101,20 @@ public class FirepitBlockEntity extends BlockEntity {
         }
     }
 
+    /** Лёд в ведре над огнём тает и становится водой. */
+    private void meltIce(Level level, BlockPos pos, BlockState state) {
+        if (state.getValue(FirepitBlock.BUCKET) != FirepitBlock.BucketState.ICE) {
+            meltSeconds = 0;
+            return;
+        }
+        meltSeconds++;
+        if (meltSeconds >= PermafrostConfig.BUCKET_MELT_SECONDS.get()) {
+            meltSeconds = 0;
+            level.setBlock(pos, state.setValue(FirepitBlock.BUCKET, FirepitBlock.BucketState.WATER), 3);
+            level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.6F, 1.2F);
+        }
+    }
+
     private void warmPlayers(Level level, BlockPos pos, FirepitBlock.Tier tier, boolean exposed) {
         int radius = tier.radius(exposed);
         float heat = (float) tier.heat();
@@ -105,7 +123,7 @@ public class FirepitBlockEntity extends BlockEntity {
         for (ServerPlayer sp : level.getEntitiesOfClass(ServerPlayer.class, box)) {
             if (sp.isSpectator() || sp.isCreative()) continue;
             if (sp.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > r2) continue;
-            sp.getCapability(WarmthProvider.WARMTH).ifPresent(w -> w.add(heat));
+            sp.getCapability(WarmthProvider.WARMTH).ifPresent(w -> w.addHeat(heat));
         }
     }
 
