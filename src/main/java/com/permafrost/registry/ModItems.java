@@ -3,7 +3,9 @@ package com.permafrost.registry;
 import com.permafrost.Permafrost;
 import com.permafrost.config.PermafrostConfig;
 import com.permafrost.item.BoneToolTier;
+import com.permafrost.item.IceBallItem;
 import com.permafrost.item.KnifeItem;
+import net.minecraftforge.common.ForgeSpawnEggItem;
 import com.permafrost.item.MeatItem;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -45,19 +47,24 @@ public final class ModItems {
     public static final RegistryObject<Item> WOLF_HIDE = simple("wolf_hide");
     public static final RegistryObject<Item> BEAR_HIDE = simple("bear_hide");
     public static final RegistryObject<Item> FAT = simple("fat");
-    public static final RegistryObject<Item> FROZEN_MEAT = ITEMS.register("frozen_meat",
-            () -> new MeatItem(new Item.Properties().tab(ModTabs.MAIN)
-                    .food(new FoodProperties.Builder().nutrition(2).saturationMod(0.1F).meat().build()),
-                    () -> -PermafrostConfig.FROZEN_MEAT_COLD.get()));
-    public static final RegistryObject<Item> THAWED_MEAT = ITEMS.register("thawed_meat",
-            () -> new MeatItem(new Item.Properties().tab(ModTabs.MAIN)
-                    .food(new FoodProperties.Builder().nutrition(3).saturationMod(0.3F).meat()
-                            .effect(() -> new MobEffectInstance(MobEffects.HUNGER, 600, 0), 0.3F).build()),
-                    () -> 0.0D));
-    public static final RegistryObject<Item> COOKED_MEAT = ITEMS.register("cooked_meat",
-            () -> new MeatItem(new Item.Properties().tab(ModTabs.MAIN)
-                    .food(new FoodProperties.Builder().nutrition(8).saturationMod(0.8F).meat().build()),
-                    () -> PermafrostConfig.COOKED_MEAT_WARMTH.get()));
+    // мясо: мёрзлое из туш -> на костре оттаивает -> жарится
+    public static final RegistryObject<Item> FROZEN_RABBIT = frozenMeat("frozen_rabbit");
+    public static final RegistryObject<Item> FROZEN_MUTTON = frozenMeat("frozen_mutton");
+    public static final RegistryObject<Item> FROZEN_WOLF_MEAT = frozenMeat("frozen_wolf_meat");
+    public static final RegistryObject<Item> FROZEN_BEAR_MEAT = frozenMeat("frozen_bear_meat");
+    public static final RegistryObject<Item> WOLF_MEAT = rawMeat("wolf_meat", 3);
+    public static final RegistryObject<Item> BEAR_MEAT = rawMeat("bear_meat", 3);
+    public static final RegistryObject<Item> COOKED_WOLF_MEAT = cookedMeat("cooked_wolf_meat", 6);
+    public static final RegistryObject<Item> COOKED_BEAR_MEAT = cookedMeat("cooked_bear_meat", 9);
+    public static final RegistryObject<Item> FROST_ESSENCE = simple("frost_essence");
+    public static final RegistryObject<Item> ICE_BALL = ITEMS.register("ice_ball",
+            () -> new IceBallItem(new Item.Properties().tab(ModTabs.MAIN).stacksTo(16)));
+    public static final RegistryObject<Item> FROST_ELEMENTAL_EGG = ITEMS.register("frost_elemental_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.FROST_ELEMENTAL, 0x8FD3F5, 0x2A52BE,
+                    new Item.Properties().tab(ModTabs.MAIN)));
+    public static final RegistryObject<Item> FROST_ZOMBIE_EGG = ITEMS.register("frost_zombie_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.FROST_ZOMBIE, 0x6E93A8, 0xDDF2FF,
+                    new Item.Properties().tab(ModTabs.MAIN)));
     public static final RegistryObject<Item> STONE_KNIFE = ITEMS.register("stone_knife",
             () -> new KnifeItem(StoneToolTier.INSTANCE, new Item.Properties().tab(ModTabs.MAIN)));
     public static final RegistryObject<Item> BONE_KNIFE = ITEMS.register("bone_knife",
@@ -97,9 +104,26 @@ public final class ModItems {
     public static final RegistryObject<Item> PEBBLE_PILE = blockItem("pebble_pile", ModBlocks.PEBBLE_PILE);
     public static final RegistryObject<Item> LEATHER_SIEVE = blockItem("leather_sieve", ModBlocks.LEATHER_SIEVE);
     public static final RegistryObject<Item> IRON_SIEVE = blockItem("iron_sieve", ModBlocks.IRON_SIEVE);
-    public static final RegistryObject<Item> CARCASS = blockItem("carcass", ModBlocks.CARCASS);
     public static final RegistryObject<Item> CAMPFIRE = blockItem("campfire", ModBlocks.CAMPFIRE);
     public static final RegistryObject<Item> STONE_HEARTH = blockItem("stone_hearth", ModBlocks.STONE_HEARTH);
+
+    private static RegistryObject<Item> frozenMeat(String name) {
+        return ITEMS.register(name, () -> new MeatItem(new Item.Properties().tab(ModTabs.MAIN)
+                .food(new FoodProperties.Builder().nutrition(2).saturationMod(0.1F).meat().build()),
+                () -> -PermafrostConfig.FROZEN_MEAT_COLD.get()));
+    }
+
+    private static RegistryObject<Item> rawMeat(String name, int nutrition) {
+        return ITEMS.register(name, () -> new Item(new Item.Properties().tab(ModTabs.MAIN)
+                .food(new FoodProperties.Builder().nutrition(nutrition).saturationMod(0.3F).meat()
+                        .effect(() -> new MobEffectInstance(MobEffects.HUNGER, 600, 0), 0.3F).build())));
+    }
+
+    private static RegistryObject<Item> cookedMeat(String name, int nutrition) {
+        return ITEMS.register(name, () -> new MeatItem(new Item.Properties().tab(ModTabs.MAIN)
+                .food(new FoodProperties.Builder().nutrition(nutrition).saturationMod(0.8F).meat().build()),
+                () -> PermafrostConfig.COOKED_MEAT_WARMTH.get()));
+    }
 
     private static RegistryObject<Item> simple(String name) {
         return ITEMS.register(name, () -> new Item(new Item.Properties().tab(ModTabs.MAIN)));

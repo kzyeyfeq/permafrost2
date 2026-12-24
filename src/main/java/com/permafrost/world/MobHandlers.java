@@ -1,15 +1,17 @@
 package com.permafrost.world;
 
 import com.permafrost.Permafrost;
-import com.permafrost.block.CarcassBlock;
 import com.permafrost.config.PermafrostConfig;
-import com.permafrost.registry.ModBlocks;
+import com.permafrost.entity.CarcassEntity;
+import com.permafrost.entity.FrostElemental;
+import com.permafrost.entity.FrostOrbEntity;
+import com.permafrost.entity.FrostZombie;
+import com.permafrost.registry.ModEntities;
 import com.permafrost.registry.ModItems;
 import com.permafrost.warmth.WarmthProvider;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -21,16 +23,18 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Stray;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Туши вместо дропа, холод от ледяных мобов, враждебные волки и медведи. */
+/** Туши вместо дропа, дроп ледяных мобов, холод от атак, враждебные волки и медведи, тёплая еда. */
 @Mod.EventBusSubscriber(modid = Permafrost.MODID)
 public class MobHandlers {
 
@@ -38,60 +42,74 @@ public class MobHandlers {
     public static void onDrops(LivingDropsEvent event) {
         LivingEntity mob = event.getEntity();
         Level level = mob.level;
-        if (level.isClientSide || !WorldUtil.isPermafrostBiome(level, mob.blockPosition())) return;
+        if (level.isClientSide) return;
 
-        CarcassBlock.Animal animal = null;
-        if (mob instanceof Sheep) animal = CarcassBlock.Animal.SHEEP;
-        else if (mob instanceof Rabbit) animal = CarcassBlock.Animal.RABBIT;
-        else if (mob instanceof Wolf) animal = CarcassBlock.Animal.WOLF;
-        else if (mob instanceof PolarBear) animal = CarcassBlock.Animal.BEAR;
+        if (mob instanceof FrostElemental) {
+            add(event, ModItems.ICE_SHARD.get(), 1 + level.random.nextInt(3));
+            add(event, ModItems.FROST_ESSENCE.get(), 1);
+            return;
+        }
+        if (mob instanceof FrostZombie) {
+            add(event, Items.ROTTEN_FLESH, level.random.nextInt(3));
+            add(event, ModItems.ICE_BALL.get(), 1 + level.random.nextInt(3));
+            return;
+        }
+        if (!WorldUtil.isPermafrostBiome(level, mob.blockPosition())) return;
 
-        if (animal != null) {
+        if (mob instanceof Sheep || mob instanceof Rabbit || mob instanceof Wolf || mob instanceof PolarBear) {
             if (mob.isBaby()) return;
-            BlockState carcass = ModBlocks.CARCASS.get().defaultBlockState()
-                    .setValue(CarcassBlock.ANIMAL, animal)
-                    .setValue(CarcassBlock.FACING, mob.getDirection());
-            BlockPos spot = findSpot(level, mob.blockPosition(), carcass);
-            if (spot != null) {
-                level.setBlock(spot, carcass, 3);
-                event.setCanceled(true); // вместо обычного дропа остаётся туша
-            }
+            int variant = 0;
+            if (mob instanceof Sheep sheep) variant = sheep.getColor().getId();
+            if (mob instanceof Rabbit rabbit) variant = rabbit.getRabbitType();
+            CarcassEntity carcass = new CarcassEntity(ModEntities.CARCASS.get(), level);
+            carcass.setPos(mob.getX(), mob.getY(), mob.getZ());
+            carcass.setYRot(mob.getYRot());
+            carcass.setup(EntityType.getKey(mob.getType()).toString(), variant);
+            level.addFreshEntity(carcass);
+            event.setCanceled(true); // вместо обычного дропа остаётся туша
             return;
         }
 
-        if (mob instanceof Stray || mob instanceof Zombie) {
-            int shards = level.random.nextInt(3);
-            if (shards > 0) {
-                event.getDrops().add(new ItemEntity(level, mob.getX(), mob.getY(), mob.getZ(),
-                        new ItemStack(ModItems.ICE_SHARD.get(), shards)));
-            }
+        if (mob instanceof Stray) {
+            add(event, ModItems.ICE_SHARD.get(), level.random.nextInt(3));
         }
     }
 
-    private static BlockPos findSpot(Level level, BlockPos origin, BlockState carcass) {
-        for (BlockPos pos : new BlockPos[]{origin, origin.above(), origin.below(),
-                origin.relative(Direction.NORTH), origin.relative(Direction.SOUTH),
-                origin.relative(Direction.EAST), origin.relative(Direction.WEST)}) {
-            if (level.getBlockState(pos).getMaterial().isReplaceable()
-                    && level.getFluidState(pos).isEmpty()
-                    && carcass.canSurvive(level, pos)) {
-                return pos;
-            }
-        }
-        return null;
+    private static void add(LivingDropsEvent event, Item item, int count) {
+        if (count <= 0) return;
+        LivingEntity mob = event.getEntity();
+        event.getDrops().add(new ItemEntity(mob.level, mob.getX(), mob.getY(), mob.getZ(), new ItemStack(item, count)));
     }
 
-    /** Ледяные стрелы скелета и удары зомби отнимают тепло. */
+    /** Атаки ледяных существ отнимают тепло. */
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp) || sp.isCreative()) return;
         Entity attacker = event.getSource().getEntity();
         float cold = 0.0F;
-        if (attacker instanceof Stray) cold = PermafrostConfig.STRAY_HIT_COLD.get().floatValue();
-        else if (attacker instanceof Zombie) cold = PermafrostConfig.ZOMBIE_HIT_COLD.get().floatValue();
+        if (attacker instanceof FrostElemental) {
+            cold = event.getSource().getDirectEntity() instanceof FrostOrbEntity
+                    ? PermafrostConfig.ELEMENTAL_ORB_COLD.get().floatValue()
+                    : PermafrostConfig.ELEMENTAL_RAM_COLD.get().floatValue();
+        } else if (attacker instanceof Stray) {
+            cold = PermafrostConfig.STRAY_HIT_COLD.get().floatValue();
+        } else if (attacker instanceof Zombie) {
+            cold = PermafrostConfig.ZOMBIE_HIT_COLD.get().floatValue();
+        }
         if (cold <= 0.0F) return;
         float loss = cold;
         sp.getCapability(WarmthProvider.WARMTH).ifPresent(w -> w.addLoss(loss));
+    }
+
+    /** Жареная баранина и крольчатина (ванильные) тоже согревают. */
+    @SubscribeEvent
+    public static void onFinishEating(LivingEntityUseItemEvent.Finish event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        ItemStack food = event.getItem();
+        if (food.is(Items.COOKED_MUTTON) || food.is(Items.COOKED_RABBIT)) {
+            float gain = PermafrostConfig.COOKED_MEAT_WARMTH.get().floatValue();
+            sp.getCapability(WarmthProvider.WARMTH).ifPresent(w -> w.add(gain));
+        }
     }
 
     /** Волки и белые медведи в мире мода нападают сами. Биом проверяется уже во время поиска цели. */

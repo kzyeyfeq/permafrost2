@@ -11,13 +11,11 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.core.NonNullList;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 /** Снежный ком медленно проваливается сквозь полотно и тает, просеянное лежит внизу. */
 public class SieveRenderer implements BlockEntityRenderer<SieveBlockEntity> {
     private final ItemRenderer itemRenderer;
-    private final ItemStack snow = new ItemStack(Items.SNOW_BLOCK);
 
     public SieveRenderer(BlockEntityRendererProvider.Context context) {
         this.itemRenderer = context.getItemRenderer();
@@ -40,7 +38,7 @@ public class SieveRenderer implements BlockEntityRenderer<SieveBlockEntity> {
                 poseStack.pushPose();
                 poseStack.translate(0.5D, y, 0.5D);
                 poseStack.scale(width, height, width);
-                this.itemRenderer.renderStatic(snow, ItemTransforms.TransformType.GROUND, light, overlay, poseStack, buffer, seed);
+                this.itemRenderer.renderStatic(be.getInput(), ItemTransforms.TransformType.GROUND, light, overlay, poseStack, buffer, seed);
             poseStack.popPose();
             }
         }

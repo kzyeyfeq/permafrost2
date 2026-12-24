@@ -46,19 +46,24 @@ public final class PermafrostConfig {
     public static final ForgeConfigSpec.IntValue SIEVE_IRON_MAX;
     public static final ForgeConfigSpec.IntValue SIEVE_LEATHER_SECONDS;
     public static final ForgeConfigSpec.IntValue SIEVE_IRON_SECONDS;
-    public static final ForgeConfigSpec.DoubleValue SIEVE_IRON_BONUS;
-    public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_DIRT;
-    public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_SAND;
-    public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_PEBBLE;
-    public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_FLINT;
-    public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_SHARD;
-    public static final ForgeConfigSpec.DoubleValue SIEVE_CHANCE_PINE_CONE;
     public static final ForgeConfigSpec.IntValue SAPLING_GROW_ONE_IN;
     public static final ForgeConfigSpec.IntValue REPAIR_PERCENT;
     public static final ForgeConfigSpec.DoubleValue FROZEN_MEAT_COLD;
     public static final ForgeConfigSpec.DoubleValue COOKED_MEAT_WARMTH;
     public static final ForgeConfigSpec.DoubleValue STRAY_HIT_COLD;
     public static final ForgeConfigSpec.DoubleValue ZOMBIE_HIT_COLD;
+    public static final ForgeConfigSpec.DoubleValue ELEMENTAL_RAM_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue ELEMENTAL_ORB_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue ELEMENTAL_RAM_COLD;
+    public static final ForgeConfigSpec.DoubleValue ELEMENTAL_ORB_COLD;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_SNOW_CLOD;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_SNOW_SHARD;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_DIRT_CLOD;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_DIRT_FLINT;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_DIRT_PEBBLE;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_DIRT_SAND;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_DIRT_CONE;
+    public static final ForgeConfigSpec.DoubleValue SIEVE_IRON_RARE_BONUS;
 
     public static final ForgeConfigSpec.IntValue COLD_BELOW;
     public static final ForgeConfigSpec.IntValue HYPOTHERMIA_BELOW;
@@ -83,11 +88,8 @@ public final class PermafrostConfig {
     public static final ForgeConfigSpec.IntValue HEARTH_MAX_BURN_SECONDS;
     public static final ForgeConfigSpec.DoubleValue HEARTH_FUEL_MULTIPLIER;
     public static final ForgeConfigSpec.IntValue STICK_BURN_SECONDS;
-    public static final ForgeConfigSpec.IntValue FROZEN_STICK_BURN_SECONDS;
     public static final ForgeConfigSpec.IntValue COAL_BURN_SECONDS;
     public static final ForgeConfigSpec.DoubleValue BLIZZARD_EXTINGUISH_CHANCE;
-    public static final ForgeConfigSpec.IntValue THAW_SECONDS;
-    public static final ForgeConfigSpec.DoubleValue THAW_RADIUS;
     public static final ForgeConfigSpec.IntValue FIRE_STARTER_TICKS;
 
     static {
@@ -189,16 +191,17 @@ public final class PermafrostConfig {
                 .defineInRange("sieveLeatherSecondsPerBlock", 20, 1, 3600);
         SIEVE_IRON_SECONDS = b.comment("Сколько секунд просеивается один блок снега в железном сите")
                 .defineInRange("sieveIronSecondsPerBlock", 10, 1, 3600);
-        SIEVE_IRON_BONUS = b.comment("Добавка к шансу каждого дропа у железного сита (0.01 = +1%)")
-                .defineInRange("sieveIronBonus", 0.01, 0.0, 1.0);
-        SIEVE_CHANCE_DIRT = b.comment("Шанс комка земли на один просеянный блок снега")
-                .defineInRange("sieveChanceDirtClod", 0.12, 0.0, 1.0);
-        SIEVE_CHANCE_SAND = b.defineInRange("sieveChanceSand", 0.08, 0.0, 1.0);
-        SIEVE_CHANCE_PEBBLE = b.defineInRange("sieveChancePebble", 0.15, 0.0, 1.0);
-        SIEVE_CHANCE_FLINT = b.defineInRange("sieveChanceFlint", 0.06, 0.0, 1.0);
-        SIEVE_CHANCE_SHARD = b.defineInRange("sieveChanceIceShard", 0.05, 0.0, 1.0);
-        SIEVE_CHANCE_PINE_CONE = b.comment("Шанс шишки (только железное сито)")
-                .defineInRange("sieveChancePineCone", 0.025, 0.0, 1.0);
+        SIEVE_SNOW_CLOD = b.comment("Снег: шанс мёрзлого кома земли (остальное: осколок или ничего)")
+                .defineInRange("sieveSnowClod", 0.35, 0.0, 1.0);
+        SIEVE_SNOW_SHARD = b.defineInRange("sieveSnowIceShard", 0.15, 0.0, 1.0);
+        SIEVE_DIRT_CLOD = b.comment("Земля: один из исходов (сумма пяти шансов = 1)")
+                .defineInRange("sieveDirtClod", 0.30, 0.0, 1.0);
+        SIEVE_DIRT_FLINT = b.defineInRange("sieveDirtFlint", 0.20, 0.0, 1.0);
+        SIEVE_DIRT_PEBBLE = b.defineInRange("sieveDirtPebble", 0.20, 0.0, 1.0);
+        SIEVE_DIRT_SAND = b.defineInRange("sieveDirtSand", 0.20, 0.0, 1.0);
+        SIEVE_DIRT_CONE = b.defineInRange("sieveDirtPineCone", 0.10, 0.0, 1.0);
+        SIEVE_IRON_RARE_BONUS = b.comment("Железное сито: добавка к редкому дропу (земля из снега, шишка из земли)")
+                .defineInRange("sieveIronRareBonus", 0.05, 0.0, 1.0);
         SAPLING_GROW_ONE_IN = b.comment("Росток ёлки вырастает в среднем за столько случайных тиков (больше = медленнее)")
                 .defineInRange("saplingGrowOneIn", 7, 1, 1000);
         REPAIR_PERCENT = b.comment("Сколько процентов максимальной прочности восстанавливает одна единица материала при ремонте")
@@ -214,6 +217,12 @@ public final class PermafrostConfig {
                 .defineInRange("strayHitCold", 8.0, 0.0, 100.0);
         ZOMBIE_HIT_COLD = b.comment("Сколько температуры отнимает удар зомби")
                 .defineInRange("zombieHitCold", 6.0, 0.0, 100.0);
+        ELEMENTAL_RAM_DAMAGE = b.defineInRange("elementalRamDamage", 5.0, 0.0, 100.0);
+        ELEMENTAL_ORB_DAMAGE = b.defineInRange("elementalOrbDamage", 9.0, 0.0, 100.0);
+        ELEMENTAL_RAM_COLD = b.comment("Сколько температуры отнимает таран элементаля")
+                .defineInRange("elementalRamCold", 20.0, 0.0, 100.0);
+        ELEMENTAL_ORB_COLD = b.comment("Сколько температуры отнимает ледяная сфера элементаля")
+                .defineInRange("elementalOrbCold", 25.0, 0.0, 100.0);
         b.pop();
 
         b.comment("Костёр и каменный очаг").push("fire");
@@ -237,16 +246,10 @@ public final class PermafrostConfig {
                 .defineInRange("hearthFuelMultiplier", 1.5, 0.1, 20.0);
         STICK_BURN_SECONDS = b.comment("Сколько секунд горит палка")
                 .defineInRange("stickBurnSeconds", 60, 1, 100000);
-        FROZEN_STICK_BURN_SECONDS = b.comment("Сколько секунд горит мёрзлая палка (сырая, хуже обычной)")
-                .defineInRange("frozenStickBurnSeconds", 25, 1, 100000);
         COAL_BURN_SECONDS = b.comment("Сколько секунд горит уголь")
                 .defineInRange("coalBurnSeconds", 240, 1, 100000);
         BLIZZARD_EXTINGUISH_CHANCE = b.comment("Шанс в секунду, что метель потушит костёр под открытым небом (очаг не гаснет)")
                 .defineInRange("blizzardExtinguishChancePerSecond", 0.03, 0.0, 1.0);
-        THAW_SECONDS = b.comment("Через сколько секунд у горящего костра оттаивают брошенные рядом предметы")
-                .defineInRange("thawSeconds", 6, 1, 600);
-        THAW_RADIUS = b.comment("Радиус оттаивания предметов вокруг костра, блоков")
-                .defineInRange("thawRadius", 2.5, 0.5, 16.0);
         FIRE_STARTER_TICKS = b.comment("Сколько тиков нужно тереть палки, чтобы разжечь костёр (20 = 1 секунда)")
                 .defineInRange("fireStarterTicks", 60, 5, 1200);
         b.pop();

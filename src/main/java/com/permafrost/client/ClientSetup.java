@@ -4,6 +4,12 @@ import com.permafrost.Permafrost;
 import com.permafrost.item.FlaskItem;
 import com.permafrost.registry.ModBlocks;
 import com.permafrost.registry.ModItems;
+import com.permafrost.registry.ModEntities;
+import com.permafrost.client.render.CarcassRenderer;
+import com.permafrost.client.render.FrostElementalRenderer;
+import com.permafrost.client.render.FrostOrbRenderer;
+import com.permafrost.client.render.FrostZombieRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -42,6 +48,11 @@ public class ClientSetup {
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.FIREPIT.get(), FirepitRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SIEVE.get(), SieveRenderer::new);
+        event.registerEntityRenderer(ModEntities.CARCASS.get(), CarcassRenderer::new);
+        event.registerEntityRenderer(ModEntities.FROST_ELEMENTAL.get(), FrostElementalRenderer::new);
+        event.registerEntityRenderer(ModEntities.FROST_ORB.get(), FrostOrbRenderer::new);
+        event.registerEntityRenderer(ModEntities.FROST_ZOMBIE.get(), FrostZombieRenderer::new);
+        event.registerEntityRenderer(ModEntities.ICE_BALL.get(), ThrownItemRenderer::new);
     }
 
     @SubscribeEvent

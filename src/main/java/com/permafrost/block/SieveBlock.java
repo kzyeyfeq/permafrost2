@@ -7,6 +7,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
@@ -67,12 +68,13 @@ public class SieveBlock extends BaseEntityBlock {
         if (!(be instanceof SieveBlockEntity sieve)) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
 
-        if (held.is(Items.SNOW_BLOCK)) {
+        if (held.is(Items.SNOW_BLOCK) || held.is(Items.DIRT)) {
             if (sieve.isSifting() || sieve.hasOutputs()) return InteractionResult.PASS;
             if (level.isClientSide) return InteractionResult.SUCCESS;
             if (!(level instanceof ServerLevel serverLevel)) return InteractionResult.PASS;
+            Item item = held.getItem();
             if (!player.getAbilities().instabuild) held.shrink(1);
-            sieve.start(serverLevel, kind);
+            sieve.start(serverLevel, kind, item);
             return InteractionResult.CONSUME;
         }
         if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && sieve.hasOutputs()) {
@@ -90,7 +92,7 @@ public class SieveBlock extends BaseEntityBlock {
             if (be instanceof SieveBlockEntity sieve) {
                 Containers.dropContents(level, pos, sieve.getOutputs());
                 if (sieve.isSifting()) {
-                    Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), new ItemStack(Items.SNOW_BLOCK));
+                    Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), sieve.getInput().copy());
                 }
             }
         }

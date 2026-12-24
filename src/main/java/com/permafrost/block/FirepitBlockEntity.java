@@ -20,7 +20,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.CampfireBlock;
@@ -30,8 +29,6 @@ import net.minecraft.world.phys.AABB;
 
 /** Запас топлива, горение, обогрев игроков и оттаивание предметов. */
 public class FirepitBlockEntity extends BlockEntity {
-    private static final String THAW_TAG = "permafrost_thaw";
-
     private final NonNullList<ItemStack> items;
     private final int[] cookingProgress;
     private final int[] cookingTime;
@@ -205,7 +202,6 @@ public class FirepitBlockEntity extends BlockEntity {
         }
         be.meltIce(level, pos, state);
         be.warmPlayers(level, pos, tier, exposed);
-        be.thawItems(level, pos);
     }
 
     private static void extinguish(Level level, BlockPos pos, BlockState state, boolean withEffects) {
@@ -242,40 +238,6 @@ public class FirepitBlockEntity extends BlockEntity {
             if (sp.isSpectator() || sp.isCreative()) continue;
             if (sp.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > r2) continue;
             sp.getCapability(WarmthProvider.WARMTH).ifPresent(w -> w.addHeat(heat));
-        }
-    }
-
-    private void thawItems(Level level, BlockPos pos) {
-        double r = PermafrostConfig.THAW_RADIUS.get();
-        int needed = PermafrostConfig.THAW_SECONDS.get();
-        AABB box = new AABB(pos).inflate(r, 1.5D, r);
-        for (ItemEntity entity : level.getEntitiesOfClass(ItemEntity.class, box)) {
-            ThawRecipes.Entry entry = ThawRecipes.find(entity.getItem());
-            if (entry == null) continue;
-
-            CompoundTag data = entity.getPersistentData();
-            int t = data.getInt(THAW_TAG) + 1;
-            if (t < needed) {
-                data.putInt(THAW_TAG, t);
-                continue;
-            }
-            data.putInt(THAW_TAG, 0);
-
-            ItemStack stack = entity.getItem();
-            int batches = stack.getCount() / entry.inCount();
-            if (batches <= 0) continue;
-
-            ItemStack rest = stack.copy();
-            rest.shrink(batches * entry.inCount());
-            if (rest.isEmpty()) {
-                entity.discard();
-            } else {
-                entity.setItem(rest);
-            }
-            ItemEntity result = new ItemEntity(level, entity.getX(), entity.getY(), entity.getZ(),
-                    new ItemStack(entry.output().get(), batches * entry.outCount()));
-            result.setDeltaMovement(0.0D, 0.1D, 0.0D);
-            level.addFreshEntity(result);
         }
     }
 }

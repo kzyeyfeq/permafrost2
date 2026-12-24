@@ -17,6 +17,7 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,6 +33,7 @@ public class SieveBlockEntity extends BlockEntity {
     private int remaining = -1;
     private long startTime = -1L;
     private int duration;
+    private ItemStack input = ItemStack.EMPTY; // что сейчас просеивается: снег или земля
 
     public SieveBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SIEVE.get(), pos, state);
@@ -60,8 +62,13 @@ public class SieveBlockEntity extends BlockEntity {
         return false;
     }
 
-    /** Кладёт блок снега просеиваться. */
-    public void start(ServerLevel level, SieveBlock.Kind kind) {
+    public ItemStack getInput() {
+        return input;
+    }
+
+    /** Кладёт блок снега или земли просеиваться. */
+    public void start(ServerLevel level, SieveBlock.Kind kind, Item item) {
+        input = new ItemStack(item);
         int seconds = kind == SieveBlock.Kind.LEATHER
                 ? PermafrostConfig.SIEVE_LEATHER_SECONDS.get() : PermafrostConfig.SIEVE_IRON_SECONDS.get();
         duration = seconds * 20;
@@ -105,17 +112,11 @@ public class SieveBlockEntity extends BlockEntity {
             max = Math.max(min, max);
             remaining = min + level.random.nextInt(max - min + 1);
         }
-        double bonus = kind == SieveBlock.Kind.IRON ? PermafrostConfig.SIEVE_IRON_BONUS.get() : 0.0D;
-
-        // из сита падают мёрзлые версии предметов
-        roll(level, ModItems.FROZEN_CLOD.get(), PermafrostConfig.SIEVE_CHANCE_DIRT.get() + bonus);
-        roll(level, ModItems.FROZEN_SAND_PINCH.get(), PermafrostConfig.SIEVE_CHANCE_SAND.get() + bonus);
-        roll(level, ModItems.FROZEN_PEBBLES.get(), PermafrostConfig.SIEVE_CHANCE_PEBBLE.get() + bonus);
-        roll(level, ModItems.FROZEN_FLINT.get(), PermafrostConfig.SIEVE_CHANCE_FLINT.get() + bonus);
-        roll(level, ModItems.ICE_SHARD.get(), PermafrostConfig.SIEVE_CHANCE_SHARD.get() + bonus);
-        if (kind == SieveBlock.Kind.IRON) {
-            roll(level, ModItems.PINE_CONE.get(), PermafrostConfig.SIEVE_CHANCE_PINE_CONE.get());
-        }
+        double bonus = kind == SieveBlock.Kind.IRON ? PermafrostConfig.SIEVE_IRON_RARE_BONUS.get() : 0.0D;
+        Item result = input.is(Items.DIRT) ? siftDirt(level.random.nextDouble(), bonus)
+                : siftSnow(level.random.nextDouble(), bonus);
+        if (result != null) addOutput(result); // из сита падают мёрзлые версии предметов
+        input = ItemStack.EMPTY;
 
         level.playSound(null, pos, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.7F, 1.2F);
         remaining--;
@@ -125,8 +126,29 @@ public class SieveBlockEntity extends BlockEntity {
         }
     }
 
-    private void roll(ServerLevel level, Item item, double chance) {
-        if (level.random.nextDouble() >= chance) return;
+    /** Снег: мёрзлый ком земли 35% (железное +5%), осколок льда 15%, иначе ничего. */
+    private static Item siftSnow(double roll, double bonus) {
+        double clod = PermafrostConfig.SIEVE_SNOW_CLOD.get() + bonus;
+        if (roll < clod) return ModItems.FROZEN_CLOD.get();
+        if (roll < clod + PermafrostConfig.SIEVE_SNOW_SHARD.get()) return ModItems.ICE_SHARD.get();
+        return null;
+    }
+
+    /** Земля: шишка 10% (железное +5%), кремень, камушек, горсть песка по 20%, иначе ком земли. */
+    private static Item siftDirt(double roll, double bonus) {
+        double edge = PermafrostConfig.SIEVE_DIRT_CONE.get() + bonus;
+        if (roll < edge) return ModItems.PINE_CONE.get();
+        edge += PermafrostConfig.SIEVE_DIRT_FLINT.get();
+        if (roll < edge) return ModItems.FROZEN_FLINT.get();
+        edge += PermafrostConfig.SIEVE_DIRT_PEBBLE.get();
+        if (roll < edge) return ModItems.FROZEN_PEBBLES.get();
+        edge += PermafrostConfig.SIEVE_DIRT_SAND.get();
+        if (roll < edge) return ModItems.FROZEN_SAND_PINCH.get();
+        edge += PermafrostConfig.SIEVE_DIRT_CLOD.get();
+        return roll < edge ? ModItems.FROZEN_CLOD.get() : null;
+    }
+
+    private void addOutput(Item item) {
         for (int i = 0; i < outputs.size(); i++) {
             if (outputs.get(i).isEmpty()) {
                 outputs.set(i, new ItemStack(item));
@@ -148,6 +170,7 @@ public class SieveBlockEntity extends BlockEntity {
         tag.putInt("Remaining", remaining);
         tag.putLong("StartTime", startTime);
         tag.putInt("Duration", duration);
+        tag.put("Input", input.save(new CompoundTag()));
         ContainerHelper.saveAllItems(tag, outputs, true);
     }
 
@@ -157,6 +180,7 @@ public class SieveBlockEntity extends BlockEntity {
         remaining = tag.contains("Remaining") ? tag.getInt("Remaining") : -1;
         startTime = tag.contains("StartTime") ? tag.getLong("StartTime") : -1L;
         duration = tag.getInt("Duration");
+        input = ItemStack.of(tag.getCompound("Input"));
         outputs.clear();
         ContainerHelper.loadAllItems(tag, outputs);
     }
@@ -166,6 +190,7 @@ public class SieveBlockEntity extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         tag.putLong("StartTime", startTime);
         tag.putInt("Duration", duration);
+        tag.put("Input", input.save(new CompoundTag()));
         ContainerHelper.saveAllItems(tag, outputs, true);
         return tag;
     }

@@ -10,7 +10,7 @@ public enum BoneToolTier implements Tier {
 
     @Override
     public int getUses() {
-        return 40;
+        return 25;
     }
 
     @Override
