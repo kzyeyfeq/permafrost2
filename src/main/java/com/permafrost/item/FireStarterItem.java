@@ -81,6 +81,19 @@ public class FireStarterItem extends Item {
         return stack;
     }
 
+    /** В крафте (факел) огниво не тратится целиком: теряет одну единицу прочности. */
+    @Override
+    public boolean hasCraftingRemainingItem(ItemStack stack) {
+        return true;
+    }
+
+    @Override
+    public ItemStack getCraftingRemainingItem(ItemStack stack) {
+        ItemStack copy = stack.copy();
+        copy.setDamageValue(copy.getDamageValue() + 1);
+        return copy.getDamageValue() >= copy.getMaxDamage() ? ItemStack.EMPTY : copy;
+    }
+
     private static boolean isLightable(BlockState state) {
         return state.getBlock() instanceof FirepitBlock
                 && !state.getValue(CampfireBlock.LIT)

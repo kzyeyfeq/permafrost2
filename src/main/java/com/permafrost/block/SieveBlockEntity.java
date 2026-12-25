@@ -3,6 +3,7 @@ package com.permafrost.block;
 import com.permafrost.config.PermafrostConfig;
 import com.permafrost.registry.ModBlockEntities;
 import com.permafrost.registry.ModItems;
+import com.permafrost.registry.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
@@ -94,7 +95,7 @@ public class SieveBlockEntity extends BlockEntity {
         if (be.startTime < 0L || !(level instanceof ServerLevel serverLevel)) return;
         long now = level.getGameTime();
         if (now % 8L == 0L) {
-            serverLevel.sendParticles(ParticleTypes.SNOWFLAKE,
+            serverLevel.sendParticles(be.input.is(Items.DIRT) ? ModParticles.DIRT_FLAKE.get() : ParticleTypes.SNOWFLAKE,
                     pos.getX() + 0.5D, pos.getY() + 0.35D, pos.getZ() + 0.5D, 3, 0.2D, 0.05D, 0.2D, 0.01D);
         }
         if (now >= be.startTime + be.duration) {

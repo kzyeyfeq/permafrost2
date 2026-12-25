@@ -7,6 +7,7 @@ import com.permafrost.registry.ModBlockEntities;
 import com.permafrost.registry.ModBlocks;
 import com.permafrost.registry.ModEffects;
 import com.permafrost.registry.ModEntities;
+import com.permafrost.registry.ModParticles;
 import com.permafrost.registry.ModItems;
 import com.permafrost.registry.ModRecipes;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -31,6 +32,7 @@ public class Permafrost {
         ModEffects.EFFECTS.register(bus);
         ModRecipes.SERIALIZERS.register(bus);
         ModEntities.ENTITIES.register(bus);
+        ModParticles.PARTICLES.register(bus);
         bus.addListener(this::commonSetup);
     }
 

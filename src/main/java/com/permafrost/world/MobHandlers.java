@@ -5,6 +5,7 @@ import com.permafrost.config.PermafrostConfig;
 import com.permafrost.entity.CarcassEntity;
 import com.permafrost.entity.FrostElemental;
 import com.permafrost.entity.FrostOrbEntity;
+import com.permafrost.entity.FrostSpider;
 import com.permafrost.entity.FrostZombie;
 import com.permafrost.registry.ModEntities;
 import com.permafrost.registry.ModItems;
@@ -49,9 +50,14 @@ public class MobHandlers {
             add(event, ModItems.FROST_ESSENCE.get(), 1);
             return;
         }
+        if (mob instanceof FrostSpider) {
+            add(event, Items.STRING, 1 + level.random.nextInt(2));
+            add(event, ModItems.ICE_SHARD.get(), level.random.nextInt(2));
+            return;
+        }
         if (mob instanceof FrostZombie) {
             add(event, Items.ROTTEN_FLESH, level.random.nextInt(3));
-            add(event, ModItems.ICE_BALL.get(), 1 + level.random.nextInt(3));
+            add(event, ModItems.ICE_SHARD.get(), level.random.nextInt(3));
             return;
         }
         if (!WorldUtil.isPermafrostBiome(level, mob.blockPosition())) return;

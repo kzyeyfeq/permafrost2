@@ -398,7 +398,7 @@ def pool(item, count=None, chance=None):
     return p
 
 block_loot('frozen_dirt', [pool(f'{MOD}:frozen_clod')])
-block_loot('frozen_stone', [pool(f'{MOD}:frozen_pebbles', (2, 4))])
+block_loot('frozen_stone', [pool(f'{MOD}:frozen_pebbles')])
 block_loot('frozen_coal_ore', [pool(f'{MOD}:frozen_coal')])
 block_loot('frozen_iron_ore', [pool(f'{MOD}:frozen_raw_iron')])
 block_loot('frozen_log', [pool(f'{MOD}:frozen_log')])
@@ -659,7 +659,6 @@ def orb_icon(core, rim, seed):
                 img.putpixel((x, y), tuple(max(0, min(255, v + r.randint(-10, 10))) for v in c) + (255,))
     return img
 orb_icon((90, 140, 255), (170, 220, 255), 101).save(tex_path('item', 'frost_essence'))
-orb_icon((200, 232, 255), (140, 190, 235), 102).save(tex_path('item', 'ice_ball'))
 
 # текстура морозного зомби 64x64 (разметка как у зомби: голова, тело, правая рука, правая нога)
 skin = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
@@ -686,7 +685,7 @@ skin.save(tex_path('entity', 'frost_zombie'))
 
 SIMPLE_ITEMS = ['frozen_rabbit', 'frozen_mutton', 'frozen_wolf_meat', 'frozen_bear_meat', 'wolf_meat', 'bear_meat',
                 'cooked_wolf_meat', 'cooked_bear_meat', 'sheep_hide', 'wolf_hide', 'bear_hide', 'fat',
-                'frost_essence', 'ice_ball']
+                'frost_essence']
 for n in SIMPLE_ITEMS:
     w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{n}"}})
 for n in ('stone_knife', 'bone_knife'):
@@ -730,6 +729,120 @@ recipe('craft_stone_knife', {"type": "minecraft:crafting_shaped", "pattern": ["P
                              "key": {"P": {"item": f"{MOD}:pebble"}, "S": STICKS}, "result": {"item": f"{MOD}:stone_knife"}})
 recipe('craft_bone_knife', {"type": "minecraft:crafting_shaped", "pattern": ["B", "S"],
                             "key": {"B": {"item": "minecraft:bone"}, "S": STICKS}, "result": {"item": f"{MOD}:bone_knife"}})
+
+# ---------------------------------------------------------------- 0.9.0: частицы, факелы, одежда, паук
+w(f'assets/{MOD}/particles/dirt_flake.json', {"textures": [f"minecraft:generic_{i}" for i in range(7, -1, -1)]})
+
+def noise_icon(mask_fn, color, seed, trim=None):
+    r = random.Random(seed)
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            if not mask_fn(x, y): continue
+            edge = not (mask_fn(x - 1, y) and mask_fn(x + 1, y) and mask_fn(x, y - 1) and mask_fn(x, y + 1))
+            base = color if not edge else tuple(max(0, c - 55) for c in color)
+            if trim and y % 5 == 0 and not edge: base = trim
+            d = r.randint(-12, 12)
+            img.putpixel((x, y), tuple(max(0, min(255, c + d)) for c in base) + (255,))
+    return img
+
+# мелкие предметы
+noise_icon(lambda x, y: ((x - 7.5) / 4.5) ** 2 + ((y - 8) / 3.5) ** 2 <= 1.0, (232, 232, 236), 201).save(tex_path('item', 'wool_tuft'))
+noise_icon(lambda x, y: ((x - 7.5) / 4.5) ** 2 + ((y - 8) / 3.5) ** 2 <= 1.0, (176, 204, 232), 202).save(tex_path('item', 'frozen_wool_tuft'))
+needle = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+for i in range(11): needle.putpixel((3 + i, 12 - i), (232, 226, 204, 255))
+for p in [(12, 3), (14, 2), (13, 3)]: needle.putpixel(p, (170, 160, 130, 255))
+needle.save(tex_path('item', 'bone_needle'))
+noise_icon(lambda x, y: 3 <= x <= 12 and 3 <= y <= 12, (150, 215, 240), 203, (220, 245, 255)).save(tex_path('item', 'frost_glass'))
+noise_icon(lambda x, y: 2 <= y <= 14 and 4 <= x <= 11 and not (y < 4 and x in (4, 11)), (196, 180, 150), 204, (130, 92, 60)).save(tex_path('item', 'sleeping_bag'))
+for n in ('wool_tuft', 'frozen_wool_tuft', 'bone_needle', 'frost_glass', 'sleeping_bag'):
+    w(f'assets/{MOD}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{n}"}})
+w(f'assets/{MOD}/models/item/frost_spider_spawn_egg.json', {"parent": "minecraft:item/template_spawn_egg"})
+
+# факелы (ванильные модели)
+w(f'assets/{MOD}/blockstates/torch.json', {"variants": {"": {"model": "minecraft:block/torch"}}})
+wall = {}
+for facing, y in (('east', 0), ('south', 90), ('west', 180), ('north', 270)):
+    v = {"model": "minecraft:block/wall_torch"}
+    if y: v["y"] = y
+    wall[f"facing={facing}"] = v
+w(f'assets/{MOD}/blockstates/wall_torch.json', {"variants": wall})
+w(f'assets/{MOD}/models/item/torch.json', {"parent": "minecraft:item/generated", "textures": {"layer0": "minecraft:block/torch"}})
+for n in ('torch', 'wall_torch'):
+    w(f'data/{MOD}/loot_tables/blocks/{n}.json', {"type": "minecraft:block", "pools": []})  # дроп считается в коде
+
+# ---- одежда: значки и текстуры брони
+SETS = {'rags': ((184, 172, 150), "minecraft:white_wool"), 'sheep': ((222, 208, 180), f"{MOD}:sheep_hide"),
+        'wolf': ((130, 128, 126), f"{MOD}:wolf_hide"), 'bear': ((112, 80, 52), f"{MOD}:bear_hide")}
+MASKS = {
+    'helmet': lambda x, y: 3 <= x <= 12 and 4 <= y <= 11 and not (y >= 8 and 6 <= x <= 9),
+    'chestplate': lambda x, y: (2 <= y <= 13) and ((4 <= x <= 11 and not (y < 4 and 6 <= x <= 9)) or (2 <= x <= 13 and y <= 6 and not (y < 4 and 6 <= x <= 9))),
+    'leggings': lambda x, y: 4 <= x <= 11 and 2 <= y <= 14 and not (y > 5 and 7 <= x <= 8),
+    'boots': lambda x, y: (3 <= x <= 6 or 9 <= x <= 12) and 6 <= y <= 12 or ((2 <= x <= 6 or 9 <= x <= 13) and 10 <= y <= 12)}
+def armor_layer(color, seed, layer):
+    r = random.Random(seed)
+    img = Image.new('RGBA', (64, 32), (0, 0, 0, 0))
+    def fill(x0, y0, x1, y1):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                d = r.randint(-12, 12)
+                base = color if y % 6 else tuple(max(0, c - 28) for c in color)
+                img.putpixel((x, y), tuple(max(0, min(255, c + d)) for c in base) + (255,))
+    if layer == 1:
+        fill(8, 0, 24, 8); fill(0, 8, 8, 16); fill(16, 8, 32, 16)     # шапка без лица
+        fill(8, 8, 16, 10); fill(8, 10, 9, 16); fill(15, 10, 16, 16)
+        fill(20, 16, 36, 20); fill(16, 20, 40, 32)                     # куртка
+        fill(44, 16, 52, 20); fill(40, 20, 56, 30)                     # рукава
+        fill(8, 16, 12, 20); fill(0, 26, 16, 32)                       # сапоги
+    else:
+        fill(16, 27, 40, 32)                                           # пояс
+        fill(4, 16, 8, 20); fill(0, 20, 16, 29)                        # штанины
+    return img
+STRING = {"item": "minecraft:string"}
+PATTERNS = {'helmet': ["HHH", "HSH"], 'chestplate': ["H H", "HSH", "HHH"], 'leggings': ["HHH", "HSH", "H H"], 'boots': ["HSH", "H H"]}
+PART_RU = {'rags': ('Тряпичный капюшон', 'Тряпичная куртка', 'Тряпичные штаны', 'Обмотки'),
+           'sheep': ('Овчинная шапка', 'Овчинный тулуп', 'Овчинные штаны', 'Овчинные сапоги'),
+           'wolf': ('Волчья шапка', 'Волчья шуба', 'Волчьи штаны', 'Волчьи унты'),
+           'bear': ('Медвежья шапка', 'Медвежья шуба', 'Медвежьи штаны', 'Медвежьи сапоги')}
+ARMOR_LANG_RU, ARMOR_LANG_EN = {}, {}
+for si, (set_name, (color, material)) in enumerate(SETS.items()):
+    armor_layer(color, 300 + si, 1).save(tex_path('models/armor', f'{set_name}_layer_1'))
+    armor_layer(color, 310 + si, 2).save(tex_path('models/armor', f'{set_name}_layer_2'))
+    for pi, part in enumerate(PATTERNS):
+        name = f'{set_name}_{part}'
+        noise_icon(MASKS[part], color, 320 + si * 4 + pi).save(tex_path('item', name))
+        w(f'assets/{MOD}/models/item/{name}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{name}"}})
+        recipe(f'craft_{name}', {"type": "minecraft:crafting_shaped", "pattern": PATTERNS[part],
+                                 "key": {"H": {"item": material}, "S": STRING}, "result": {"item": f"{MOD}:{name}"}})
+        ARMOR_LANG_RU[f'item.{MOD}.{name}'] = PART_RU[set_name][pi]
+        ARMOR_LANG_EN[f'item.{MOD}.{name}'] = f'{set_name.title()} {part.title()}'
+
+# рецепты
+recipe('craft_torch', {"type": "minecraft:crafting_shapeless",
+                       "ingredients": [{"item": "minecraft:stick"}, {"item": f"{MOD}:fire_starter"}], "result": {"item": f"{MOD}:torch"}})
+recipe('craft_bone_needle', {"type": "minecraft:crafting_shapeless", "ingredients": [{"item": "minecraft:bone"}], "result": {"item": f"{MOD}:bone_needle"}})
+recipe('craft_frost_glass', {"type": "minecraft:crafting_shapeless",
+                             "ingredients": [{"item": "minecraft:sand"}, {"item": f"{MOD}:frost_essence"}], "result": {"item": f"{MOD}:frost_glass"}})
+recipe('craft_sleeping_bag', {"type": "minecraft:crafting_shaped", "pattern": ["HHH", "SSS", "HHH"],
+                              "key": {"H": {"item": f"{MOD}:sheep_hide"}, "S": STRING}, "result": {"item": f"{MOD}:sleeping_bag"}})
+recipe('craft_wool_block', {"type": "minecraft:crafting_shaped", "pattern": ["TT", "TT"],
+                            "key": {"T": {"item": f"{MOD}:wool_tuft"}}, "result": {"item": "minecraft:white_wool"}})
+recipe('upgrade_armor', {"type": f"{MOD}:upgrade_armor"})
+recipe('attach_gear', {"type": f"{MOD}:attach_gear"})
+cooking('thaw_wool', f"{MOD}:frozen_wool_tuft", f"{MOD}:wool_tuft", 160)
+cooking('cook_glass', "minecraft:sand", "minecraft:glass", 600)
+
+# ледяной паук: текстура 64x32 с глазами
+spider = Image.new('RGBA', (64, 32), (0, 0, 0, 0))
+rs = random.Random(401)
+for y in range(32):
+    for x in range(64):
+        d = rs.randint(-12, 12)
+        c = (74 + d, 112 + d, 150 + d)
+        if rs.random() < 0.10: c = rs.choice([(226, 242, 252), (184, 218, 244)])
+        spider.putpixel((x, y), tuple(max(0, min(255, v)) for v in c) + (255,))
+for p in [(41, 15), (42, 15), (45, 15), (46, 15), (43, 17), (44, 17)]: spider.putpixel(p, (170, 245, 255, 255))
+spider.save(tex_path('entity', 'frost_spider'))
 
 # ---------------------------------------------------------------- noise settings
 ns = json.load(open(os.path.join(DATA, 'ns_1.19.2.json')))
@@ -817,6 +930,7 @@ bear = {"type": "minecraft:polar_bear", "weight": 3, "minCount": 1, "maxCount": 
 stray = {"type": "minecraft:stray", "weight": 80, "minCount": 1, "maxCount": 2}
 zombie = {"type": f"{MOD}:frost_zombie", "weight": 60, "minCount": 1, "maxCount": 3}
 elemental = {"type": f"{MOD}:frost_elemental", "weight": 40, "minCount": 1, "maxCount": 1}
+spider = {"type": f"{MOD}:frost_spider", "weight": 50, "minCount": 1, "maxCount": 2}
 
 CORE = [f'{MOD}:ore_frozen_coal', f'{MOD}:ore_frozen_iron', f'{MOD}:ice_vein']
 SCATTER = [f'{MOD}:stick_patch', f'{MOD}:pebble_patch', f'{MOD}:dead_stump']
@@ -839,10 +953,10 @@ def make_biome(base, feats, creature, monster, ocean=False):
     b['carvers'] = {"air": ["minecraft:cave", "minecraft:cave_extra_underground", "minecraft:canyon"]}
     return b
 
-w(f'data/{MOD}/worldgen/biome/tundra.json', make_biome(van, features(), [rabbit, sheep, wolf, bear], [stray, zombie, elemental]))
+w(f'data/{MOD}/worldgen/biome/tundra.json', make_biome(van, features(), [rabbit, sheep, wolf, bear], [stray, zombie, elemental, spider]))
 w(f'data/{MOD}/worldgen/biome/ice_spikes.json',
-  make_biome(van, features(step4=['minecraft:ice_spike', 'minecraft:ice_patch']), [rabbit, bear], [stray, zombie, elemental]))
-w(f'data/{MOD}/worldgen/biome/frozen_peaks.json', make_biome(json.load(open(os.path.join(DATA, 'v_frozen_peaks.json'))), features(), [rabbit, wolf, bear], [stray, zombie, elemental]))
+  make_biome(van, features(step4=['minecraft:ice_spike', 'minecraft:ice_patch']), [rabbit, bear], [stray, zombie, elemental, spider]))
+w(f'data/{MOD}/worldgen/biome/frozen_peaks.json', make_biome(json.load(open(os.path.join(DATA, 'v_frozen_peaks.json'))), features(), [rabbit, wolf, bear], [stray, zombie, elemental, spider]))
 w(f'data/{MOD}/worldgen/biome/frozen_ocean.json',
   make_biome(van_ocean, features(step2=['minecraft:iceberg_packed', 'minecraft:iceberg_blue'], step4=['minecraft:blue_ice'], scatter=False), [], [stray, elemental]))
 
@@ -888,11 +1002,11 @@ en = {
  "item.permafrost.sheep_hide": "Sheep Hide", "item.permafrost.wolf_hide": "Wolf Hide",
  "item.permafrost.bear_hide": "Bear Hide", "item.permafrost.fat": "Fat",
  "item.permafrost.stone_knife": "Stone Knife", "item.permafrost.bone_knife": "Bone Knife",
- "item.permafrost.frost_essence": "Frost Essence", "item.permafrost.ice_ball": "Ice Ball",
+ "item.permafrost.frost_essence": "Frost Essence",
  "item.permafrost.frost_elemental_spawn_egg": "Frost Elemental Spawn Egg",
  "item.permafrost.frost_zombie_spawn_egg": "Frost Zombie Spawn Egg",
  "entity.permafrost.frost_elemental": "Frost Elemental", "entity.permafrost.frost_zombie": "Frost Zombie",
- "entity.permafrost.carcass": "Carcass", "entity.permafrost.frost_orb": "Frost Orb", "entity.permafrost.ice_ball": "Ice Ball",
+ "entity.permafrost.carcass": "Carcass", "entity.permafrost.frost_orb": "Frost Orb",
  "item.permafrost.frozen_sand_pinch": "Frozen Pinch of Sand", "item.permafrost.sand_pinch": "Pinch of Sand",
  "item.permafrost.frozen_flint": "Frozen Flint", "item.permafrost.stone_pickaxe": "Stone Pickaxe",
  "item.permafrost.stone_axe": "Stone Axe", "item.permafrost.stone_shovel": "Stone Shovel",
@@ -926,11 +1040,11 @@ ru = {
  "item.permafrost.sheep_hide": "Овечья шкура", "item.permafrost.wolf_hide": "Волчья шкура",
  "item.permafrost.bear_hide": "Медвежья шкура", "item.permafrost.fat": "Жир",
  "item.permafrost.stone_knife": "Каменный нож", "item.permafrost.bone_knife": "Костяной нож",
- "item.permafrost.frost_essence": "Эссенция мерзлоты", "item.permafrost.ice_ball": "Ледяной шарик",
+ "item.permafrost.frost_essence": "Эссенция мерзлоты",
  "item.permafrost.frost_elemental_spawn_egg": "Яйцо призыва элементаля мерзлоты",
  "item.permafrost.frost_zombie_spawn_egg": "Яйцо призыва морозного зомби",
  "entity.permafrost.frost_elemental": "Элементаль мерзлоты", "entity.permafrost.frost_zombie": "Морозный зомби",
- "entity.permafrost.carcass": "Туша", "entity.permafrost.frost_orb": "Ледяная сфера", "entity.permafrost.ice_ball": "Ледяной шарик",
+ "entity.permafrost.carcass": "Туша", "entity.permafrost.frost_orb": "Ледяная сфера",
  "item.permafrost.frozen_sand_pinch": "Мёрзлая горсть песка", "item.permafrost.sand_pinch": "Горсть песка",
  "item.permafrost.frozen_flint": "Мёрзлый кремень", "item.permafrost.stone_pickaxe": "Каменная кирка",
  "item.permafrost.stone_axe": "Каменный топор", "item.permafrost.stone_shovel": "Каменная лопата",
@@ -939,6 +1053,18 @@ ru = {
  "block.permafrost.conifer_sapling": "Росток ёлки",
  "item.permafrost.conifer_needles": "Хвоя", "item.permafrost.pine_cone": "Шишка",
  "item.permafrost.flint_spike": "Кремниевый штык"}
+en.update(ARMOR_LANG_EN)
+ru.update(ARMOR_LANG_RU)
+en.update({"item.permafrost.frozen_wool_tuft": "Frozen Wool Tuft", "item.permafrost.wool_tuft": "Wool Tuft",
+           "block.permafrost.torch": "Torch", "block.permafrost.wall_torch": "Wall Torch",
+           "item.permafrost.bone_needle": "Bone Needle", "item.permafrost.frost_glass": "Frost Glass",
+           "item.permafrost.sleeping_bag": "Sleeping Bag", "item.permafrost.frost_spider_spawn_egg": "Frost Spider Spawn Egg",
+           "entity.permafrost.frost_spider": "Frost Spider"})
+ru.update({"item.permafrost.frozen_wool_tuft": "Мёрзлый кусочек шерсти", "item.permafrost.wool_tuft": "Кусочек шерсти",
+           "block.permafrost.torch": "Факел", "block.permafrost.wall_torch": "Факел",
+           "item.permafrost.bone_needle": "Костяная игла", "item.permafrost.frost_glass": "Мёрзлое стекло",
+           "item.permafrost.sleeping_bag": "Спальный мешок", "item.permafrost.frost_spider_spawn_egg": "Яйцо призыва ледяного паука",
+           "entity.permafrost.frost_spider": "Ледяной паук"})
 w(f'assets/{MOD}/lang/en_us.json', en)
 w(f'assets/{MOD}/lang/ru_ru.json', ru)
 
@@ -950,7 +1076,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="permafrost"
-version="0.8.0"
+version="0.9.0"
 displayName="Вечная мерзлота"
 description=\'\'\'
 Мир целиком покрыт вечной мерзлотой. Согревайся, добывай воду и еду, дойди до Йети.

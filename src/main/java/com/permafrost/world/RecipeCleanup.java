@@ -51,6 +51,7 @@ public class RecipeCleanup {
 
     private static boolean isVanillaStoneTool(Item item) {
         return item == Items.STONE_SWORD || item == Items.STONE_PICKAXE || item == Items.STONE_AXE
-                || item == Items.STONE_SHOVEL || item == Items.STONE_HOE;
+                || item == Items.STONE_SHOVEL || item == Items.STONE_HOE
+                || item == Items.TORCH || item == Items.SOUL_TORCH; // ванильные факелы тоже убраны
     }
 }

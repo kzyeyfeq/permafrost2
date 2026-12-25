@@ -3,6 +3,8 @@ package com.permafrost.registry;
 import com.permafrost.Permafrost;
 import com.permafrost.block.ConiferSaplingBlock;
 import com.permafrost.block.FirepitBlock;
+import com.permafrost.block.PermafrostTorchBlock;
+import com.permafrost.block.PermafrostWallTorchBlock;
 import com.permafrost.block.SieveBlock;
 import com.permafrost.block.ScatterBlock;
 import net.minecraft.world.level.block.Block;
@@ -68,6 +70,14 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CONIFER_SAPLING = BLOCKS.register("conifer_sapling",
             () -> new ConiferSaplingBlock(BlockBehaviour.Properties.of(Material.PLANT)
                     .noCollission().randomTicks().instabreak().sound(SoundType.GRASS)));
+
+    public static final RegistryObject<Block> TORCH = BLOCKS.register("torch",
+            () -> new PermafrostTorchBlock(BlockBehaviour.Properties.of(Material.DECORATION)
+                    .noCollission().instabreak().lightLevel(s -> 14).sound(SoundType.WOOD)));
+
+    public static final RegistryObject<Block> WALL_TORCH = BLOCKS.register("wall_torch",
+            () -> new PermafrostWallTorchBlock(BlockBehaviour.Properties.of(Material.DECORATION)
+                    .noCollission().instabreak().lightLevel(s -> 14).sound(SoundType.WOOD)));
 
     private static BlockBehaviour.Properties scatterProps(SoundType sound) {
         return BlockBehaviour.Properties.of(Material.DECORATION)

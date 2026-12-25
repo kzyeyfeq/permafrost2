@@ -1,6 +1,13 @@
 package com.permafrost.warmth;
 
 import com.permafrost.config.PermafrostConfig;
+import com.permafrost.item.ColdArmorMaterial;
+import com.permafrost.item.GearTags;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterials;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import com.permafrost.registry.ModEffects;
 import com.permafrost.world.WorldUtil;
 import net.minecraft.core.BlockPos;
@@ -92,11 +99,36 @@ public final class WarmthLogic {
         w.setRate(rate);
         showRate(sp, rate);
         applyStageEffects(sp, w);
+        snowSpeed(sp);
     }
 
-    /** Множитель потери: 1.0 без одежды, меньше с тёплой одеждой (этап 7). */
+    /** Множитель потери: 1.0 без одежды, меньше с тёплой одеждой. */
     public static double insulation(ServerPlayer sp) {
-        return 1.0D;
+        double sum = 0.0D;
+        for (ItemStack stack : sp.getArmorSlots()) {
+            if (stack.getItem() instanceof ArmorItem armor) {
+                if (armor.getMaterial() instanceof ColdArmorMaterial material) {
+                    sum += material.insulation();
+                } else if (armor.getMaterial() == ArmorMaterials.LEATHER) {
+                    sum += 0.04D;
+                }
+            }
+        }
+        return Math.max(0.15D, 1.0D - sum);
+    }
+
+    /** Волчьи унты и снегоступы ускоряют на снегу. */
+    private static void snowSpeed(ServerPlayer sp) {
+        ItemStack boots = sp.getItemBySlot(EquipmentSlot.FEET);
+        int speed = 0;
+        if (GearTags.hasSnowshoes(boots)) speed++;
+        if (boots.getItem() instanceof ArmorItem armor && armor.getMaterial() == ColdArmorMaterial.WOLF) speed++;
+        if (speed == 0) return;
+        boolean onSnow = sp.level.getBlockState(sp.blockPosition().below()).is(Blocks.SNOW_BLOCK)
+                || sp.level.getBlockState(sp.blockPosition()).is(Blocks.SNOW);
+        if (onSnow) {
+            sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, speed - 1, true, false, true));
+        }
     }
 
     private static void idle(ServerPlayer sp, PlayerWarmth w) {

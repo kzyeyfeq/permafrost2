@@ -3,6 +3,7 @@ package com.permafrost.registry;
 import com.permafrost.Permafrost;
 import com.permafrost.block.FirepitBlockEntity;
 import com.permafrost.block.SieveBlockEntity;
+import com.permafrost.block.TorchBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -19,6 +20,10 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<SieveBlockEntity>> SIEVE = BLOCK_ENTITIES.register("sieve",
             () -> BlockEntityType.Builder.of(SieveBlockEntity::new,
                     ModBlocks.LEATHER_SIEVE.get(), ModBlocks.IRON_SIEVE.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<TorchBlockEntity>> TORCH = BLOCK_ENTITIES.register("torch",
+            () -> BlockEntityType.Builder.of(TorchBlockEntity::new,
+                    ModBlocks.TORCH.get(), ModBlocks.WALL_TORCH.get()).build(null));
 
     private ModBlockEntities() {}
 }

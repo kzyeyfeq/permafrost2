@@ -138,6 +138,7 @@ public class CarcassEntity extends Entity {
         chanceDrop(hide);
         chanceDrop(Items.BONE);
         chanceDrop(meat);
+        if (ModItems.SHEEP_HIDE.get() == hide) chanceDrop(ModItems.FROZEN_WOOL_TUFT.get());
     }
 
     private void chanceDrop(Item item) {

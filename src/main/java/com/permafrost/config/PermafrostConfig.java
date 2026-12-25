@@ -56,6 +56,10 @@ public final class PermafrostConfig {
     public static final ForgeConfigSpec.DoubleValue ELEMENTAL_ORB_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue ELEMENTAL_RAM_COLD;
     public static final ForgeConfigSpec.DoubleValue ELEMENTAL_ORB_COLD;
+    public static final ForgeConfigSpec.DoubleValue INSULATION_RAGS;
+    public static final ForgeConfigSpec.DoubleValue INSULATION_SHEEP;
+    public static final ForgeConfigSpec.DoubleValue INSULATION_WOLF;
+    public static final ForgeConfigSpec.DoubleValue INSULATION_BEAR;
     public static final ForgeConfigSpec.DoubleValue SIEVE_SNOW_CLOD;
     public static final ForgeConfigSpec.DoubleValue SIEVE_SNOW_SHARD;
     public static final ForgeConfigSpec.DoubleValue SIEVE_DIRT_CLOD;
@@ -223,6 +227,13 @@ public final class PermafrostConfig {
                 .defineInRange("elementalRamCold", 20.0, 0.0, 100.0);
         ELEMENTAL_ORB_COLD = b.comment("Сколько температуры отнимает ледяная сфера элементаля")
                 .defineInRange("elementalOrbCold", 25.0, 0.0, 100.0);
+        b.pop();
+
+        b.comment("Утепление: на сколько одна вещь уменьшает потерю тепла (0.1 = 10%)").push("clothes");
+        INSULATION_RAGS = b.defineInRange("insulationRags", 0.05, 0.0, 0.25);
+        INSULATION_SHEEP = b.defineInRange("insulationSheep", 0.10, 0.0, 0.25);
+        INSULATION_WOLF = b.defineInRange("insulationWolf", 0.14, 0.0, 0.25);
+        INSULATION_BEAR = b.defineInRange("insulationBear", 0.17, 0.0, 0.25);
         b.pop();
 
         b.comment("Костёр и каменный очаг").push("fire");

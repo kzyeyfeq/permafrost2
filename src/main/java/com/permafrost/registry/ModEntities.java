@@ -4,8 +4,8 @@ import com.permafrost.Permafrost;
 import com.permafrost.entity.CarcassEntity;
 import com.permafrost.entity.FrostElemental;
 import com.permafrost.entity.FrostOrbEntity;
+import com.permafrost.entity.FrostSpider;
 import com.permafrost.entity.FrostZombie;
-import com.permafrost.entity.IceBallEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -32,9 +32,9 @@ public final class ModEntities {
             () -> EntityType.Builder.<FrostZombie>of(FrostZombie::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.95F).clientTrackingRange(8).build("frost_zombie"));
 
-    public static final RegistryObject<EntityType<IceBallEntity>> ICE_BALL = ENTITIES.register("ice_ball",
-            () -> EntityType.Builder.<IceBallEntity>of(IceBallEntity::new, MobCategory.MISC)
-                    .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10).build("ice_ball"));
+    public static final RegistryObject<EntityType<FrostSpider>> FROST_SPIDER = ENTITIES.register("frost_spider",
+            () -> EntityType.Builder.<FrostSpider>of(FrostSpider::new, MobCategory.MONSTER)
+                    .sized(1.4F, 0.9F).clientTrackingRange(8).build("frost_spider"));
 
     private ModEntities() {}
 }

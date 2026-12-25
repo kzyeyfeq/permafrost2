@@ -1,3 +1,3 @@
 #!/usr/bin/env sh
 java -version
-./gradlew build && echo "SUCCESS: $(pwd)/build/libs/permafrost-1.19.2-0.8.0.jar" || echo "BUILD FAILED"
+./gradlew build && echo "SUCCESS: $(pwd)/build/libs/permafrost-1.19.2-0.9.0.jar" || echo "BUILD FAILED"

@@ -3,8 +3,16 @@ package com.permafrost.registry;
 import com.permafrost.Permafrost;
 import com.permafrost.config.PermafrostConfig;
 import com.permafrost.item.BoneToolTier;
-import com.permafrost.item.IceBallItem;
 import com.permafrost.item.KnifeItem;
+import com.permafrost.item.ColdArmorMaterial;
+import com.permafrost.item.SleepingBagItem;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import com.permafrost.item.TorchItem;
+import com.permafrost.block.TorchRules;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import com.permafrost.item.MeatItem;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -47,6 +55,11 @@ public final class ModItems {
     public static final RegistryObject<Item> WOLF_HIDE = simple("wolf_hide");
     public static final RegistryObject<Item> BEAR_HIDE = simple("bear_hide");
     public static final RegistryObject<Item> FAT = simple("fat");
+    public static final RegistryObject<Item> TORCH = ITEMS.register("torch",
+            () -> new TorchItem(ModBlocks.TORCH.get(), ModBlocks.WALL_TORCH.get(),
+                    new Item.Properties().tab(ModTabs.MAIN).durability(TorchRules.BURN_SECONDS)));
+    public static final RegistryObject<Item> FROZEN_WOOL_TUFT = simple("frozen_wool_tuft");
+    public static final RegistryObject<Item> WOOL_TUFT = simple("wool_tuft");
     // мясо: мёрзлое из туш -> на костре оттаивает -> жарится
     public static final RegistryObject<Item> FROZEN_RABBIT = frozenMeat("frozen_rabbit");
     public static final RegistryObject<Item> FROZEN_MUTTON = frozenMeat("frozen_mutton");
@@ -57,8 +70,13 @@ public final class ModItems {
     public static final RegistryObject<Item> COOKED_WOLF_MEAT = cookedMeat("cooked_wolf_meat", 6);
     public static final RegistryObject<Item> COOKED_BEAR_MEAT = cookedMeat("cooked_bear_meat", 9);
     public static final RegistryObject<Item> FROST_ESSENCE = simple("frost_essence");
-    public static final RegistryObject<Item> ICE_BALL = ITEMS.register("ice_ball",
-            () -> new IceBallItem(new Item.Properties().tab(ModTabs.MAIN).stacksTo(16)));
+    public static final RegistryObject<Item> BONE_NEEDLE = simple("bone_needle");
+    public static final RegistryObject<Item> FROST_GLASS = simple("frost_glass");
+    public static final RegistryObject<Item> SLEEPING_BAG = ITEMS.register("sleeping_bag",
+            () -> new SleepingBagItem(new Item.Properties().tab(ModTabs.MAIN).durability(10)));
+    public static final RegistryObject<Item> FROST_SPIDER_EGG = ITEMS.register("frost_spider_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.FROST_SPIDER, 0x7FA9C9, 0x1E3A66,
+                    new Item.Properties().tab(ModTabs.MAIN)));
     public static final RegistryObject<Item> FROST_ELEMENTAL_EGG = ITEMS.register("frost_elemental_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.FROST_ELEMENTAL, 0x8FD3F5, 0x2A52BE,
                     new Item.Properties().tab(ModTabs.MAIN)));
@@ -106,6 +124,28 @@ public final class ModItems {
     public static final RegistryObject<Item> IRON_SIEVE = blockItem("iron_sieve", ModBlocks.IRON_SIEVE);
     public static final RegistryObject<Item> CAMPFIRE = blockItem("campfire", ModBlocks.CAMPFIRE);
     public static final RegistryObject<Item> STONE_HEARTH = blockItem("stone_hearth", ModBlocks.STONE_HEARTH);
+
+    // ---- тёплая одежда: 4 комплекта по 4 вещи ----
+    private static final Map<String, RegistryObject<Item>> ARMOR = new HashMap<>();
+
+    static {
+        for (ColdArmorMaterial material : ColdArmorMaterial.values()) {
+            armorPiece(material, EquipmentSlot.HEAD, "helmet");
+            armorPiece(material, EquipmentSlot.CHEST, "chestplate");
+            armorPiece(material, EquipmentSlot.LEGS, "leggings");
+            armorPiece(material, EquipmentSlot.FEET, "boots");
+        }
+    }
+
+    private static void armorPiece(ColdArmorMaterial material, EquipmentSlot slot, String part) {
+        String name = material.name().toLowerCase(Locale.ROOT) + "_" + part;
+        ARMOR.put(material.name() + slot.getName(), ITEMS.register(name,
+                () -> new ArmorItem(material, slot, new Item.Properties().tab(ModTabs.MAIN))));
+    }
+
+    public static Item armor(ColdArmorMaterial material, EquipmentSlot slot) {
+        return ARMOR.get(material.name() + slot.getName()).get();
+    }
 
     private static RegistryObject<Item> frozenMeat(String name) {
         return ITEMS.register(name, () -> new MeatItem(new Item.Properties().tab(ModTabs.MAIN)

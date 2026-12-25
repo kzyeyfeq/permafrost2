@@ -2,6 +2,8 @@ package com.permafrost.client;
 
 import com.permafrost.Permafrost;
 import com.permafrost.config.PermafrostConfig;
+import com.permafrost.item.GearTags;
+import net.minecraft.world.entity.EquipmentSlot;
 import com.permafrost.world.WorldUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
@@ -31,6 +33,10 @@ public class BlizzardFog {
         float near = event.getNearPlaneDistance();
         float targetFar = PermafrostConfig.FOG_FAR.get().floatValue();
         float targetNear = PermafrostConfig.FOG_NEAR.get().floatValue();
+        // визор на шапке улучшает видимость в метель (мёрзлое стекло ещё сильнее)
+        int visor = GearTags.visorLevel(mc.player.getItemBySlot(EquipmentSlot.HEAD));
+        if (visor == 1) targetFar *= 1.6F;
+        else if (visor >= 2) targetFar *= 2.4F;
 
         event.setFarPlaneDistance(Math.min(far, far + (targetFar - far) * rain));
         event.setNearPlaneDistance(near + (targetNear - near) * rain);
